@@ -1,21 +1,31 @@
 <script setup lang="ts">
 import {
   ArrowLeftStartOnRectangleIcon, ArrowTopRightOnSquareIcon, Bars3Icon,
-  ChartBarIcon, ChatBubbleLeftRightIcon, DocumentTextIcon, GiftIcon,
+  BriefcaseIcon, ChartBarIcon, ChatBubbleLeftRightIcon, ChevronDownIcon, DocumentTextIcon, GiftIcon,
   MapIcon, ShieldCheckIcon, Squares2X2Icon, UserCircleIcon, UsersIcon, XMarkIcon,
 } from '@heroicons/vue/24/outline'
 
 const props = defineProps<{ guide: any | null; currentPath: string }>()
 const emit = defineEmits<{ logout: [] }>()
 const menuOpen = ref(false)
-watch(() => props.currentPath, () => { menuOpen.value = false })
+const activityLinks = [
+  { label: 'Mes messages', to: '/moniteurs/messages', icon: ChatBubbleLeftRightIcon },
+  { label: 'Mes articles', to: '/moniteurs/articles', icon: DocumentTextIcon },
+  { label: 'Mes aventures', to: '/moniteurs/aventures', icon: MapIcon },
+  { label: 'Mes clients', to: '/moniteurs/clients', icon: UsersIcon },
+]
+const isActive = (path: string) => path === props.currentPath || (path !== '/moniteurs' && props.currentPath.startsWith(path + '/'))
+const activityActive = computed(() => activityLinks.some(item => isActive(item.to)))
+const activityOpen = ref(activityActive.value)
+watch(() => props.currentPath, () => {
+  menuOpen.value = false
+  if (activityActive.value) activityOpen.value = true
+})
 
 const navLinks = computed(() => [
   { label: 'Tableau de bord', to: '/moniteurs', icon: Squares2X2Icon },
   { label: 'Profil moniteur·ice', to: '/moniteurs/profil', icon: UserCircleIcon },
-  { label: 'Mes aventures', to: '/moniteurs/aventures', icon: MapIcon },
-  { label: 'Mes messages', to: '/moniteurs/messages', icon: ChatBubbleLeftRightIcon },
-  { label: 'Mes articles', to: '/moniteurs/articles', icon: DocumentTextIcon },
+  { label: 'Mon activité', children: activityLinks, icon: BriefcaseIcon },
   { label: 'Avantages partenaires', to: '/moniteurs/avantages-partenaires', icon: GiftIcon },
   { label: 'Grimpeur·euse·s inscrit·e·s', to: '/moniteurs/grimpeurs', icon: UsersIcon },
   { label: 'Pages moniteurs les plus vues', to: '/moniteurs/analytics', icon: ChartBarIcon },
@@ -23,7 +33,6 @@ const navLinks = computed(() => [
 ])
 const name = computed(() => props.guide?.fullName || 'Moniteur·ice')
 const initials = computed(() => name.value.split(/\s+/).filter(Boolean).slice(0, 2).map((part: string) => part[0]?.toUpperCase()).join(''))
-const isActive = (path: string) => path === props.currentPath || (path !== '/moniteurs' && props.currentPath.startsWith(path + '/'))
 </script>
 
 <template>
@@ -46,10 +55,25 @@ const isActive = (path: string) => path === props.currentPath || (path !== '/mon
       <div class="border-t border-white/10 pt-6">
         <p class="px-3 text-[10px] font-bold uppercase tracking-[0.28em] text-slate-500">Navigation</p>
         <nav aria-label="Espace moniteur" class="mt-3 grid gap-1.5">
-          <NuxtLink v-for="item in navLinks" :key="item.to" :to="item.to" :aria-current="isActive(item.to) ? 'page' : undefined" class="flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300" :class="isActive(item.to) ? 'bg-amber-400 text-slate-950 shadow-lg shadow-amber-500/10' : 'text-slate-300 hover:bg-white/[0.06] hover:text-white'" @click="menuOpen = false">
-            <component :is="item.icon" class="size-5 shrink-0" aria-hidden="true" />
-            {{ item.label }}
-          </NuxtLink>
+          <template v-for="item in navLinks" :key="item.label">
+            <div v-if="'children' in item">
+              <button type="button" :aria-expanded="activityOpen" aria-controls="guide-activity-navigation" class="flex w-full items-center gap-3 rounded-xl px-3.5 py-3 text-left text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300" :class="activityActive ? 'bg-white/10 text-amber-300' : 'text-slate-300 hover:bg-white/[0.06] hover:text-white'" @click="activityOpen = !activityOpen">
+                <BriefcaseIcon class="size-5 shrink-0" aria-hidden="true" />
+                <span class="flex-1">{{ item.label }}</span>
+                <ChevronDownIcon class="size-4 transition-transform" :class="activityOpen ? 'rotate-180' : ''" aria-hidden="true" />
+              </button>
+              <div v-show="activityOpen" id="guide-activity-navigation" class="ml-6 mt-1.5 grid gap-1 border-l border-white/15 pl-3">
+                <NuxtLink v-for="activity in item.children" :key="activity.to" :to="activity.to" :aria-current="isActive(activity.to) ? 'page' : undefined" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300" :class="isActive(activity.to) ? 'bg-amber-400 text-slate-950 shadow-lg shadow-amber-500/10' : 'text-slate-300 hover:bg-white/[0.06] hover:text-white'" @click="menuOpen = false">
+                  <component :is="activity.icon" class="size-5 shrink-0" aria-hidden="true" />
+                  {{ activity.label }}
+                </NuxtLink>
+              </div>
+            </div>
+            <NuxtLink v-else :to="item.to" :aria-current="isActive(item.to) ? 'page' : undefined" class="flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300" :class="isActive(item.to) ? 'bg-amber-400 text-slate-950 shadow-lg shadow-amber-500/10' : 'text-slate-300 hover:bg-white/[0.06] hover:text-white'" @click="menuOpen = false">
+              <component :is="item.icon" class="size-5 shrink-0" aria-hidden="true" />
+              {{ item.label }}
+            </NuxtLink>
+          </template>
         </nav>
       </div>
 
