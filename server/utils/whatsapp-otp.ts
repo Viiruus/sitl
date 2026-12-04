@@ -1,4 +1,5 @@
 import crypto from 'node:crypto'
+import { whatsappErrorDetails, whatsappFailureReason } from './whatsapp-errors'
 import { recordGuideWhatsAppSend } from './guide-whatsapp-history'
 import type { GuideWhatsAppMessageKind } from '~~/shared/utils/guide-whatsapp-messages'
 import {
@@ -213,7 +214,6 @@ function buildAuthenticationTemplatePayload(phone: string, code: string, buttonS
 async function sendTemplateRequest(input: WhatsAppTemplateSendInput): Promise<WhatsAppOtpSendResult> {
   const token = process.env.WHATSAPP_CLOUD_TOKEN
   const phoneId = process.env.WHATSAPP_PHONE_NUMBER_ID
-  const tokenFingerprint = token ? `${token.slice(0, 4)}...${token.slice(-4)} (len:${token.length})` : 'missing'
   const languageCode = input.language || getWhatsAppOtpTemplateConfig().language
   const logLabel = input.logLabel || 'whatsapp-template'
   const phone = normalizeWhatsAppPhoneNumber(input.phone)
@@ -235,6 +235,11 @@ async function sendTemplateRequest(input: WhatsAppTemplateSendInput): Promise<Wh
   }
 
   if (!token || !phoneId) {
+    console.error(`[${logLabel}] not_configured`, {
+      hasToken: Boolean(token),
+      hasPhoneId: Boolean(phoneId),
+      templateName: input.templateName,
+    })
     return {
       ok: false,
       reason: 'not_configured' as const,
@@ -255,16 +260,26 @@ async function sendTemplateRequest(input: WhatsAppTemplateSendInput): Promise<Wh
     },
   }
 
-  const res = await fetch(`https://graph.facebook.com/v20.0/${phoneId}/messages`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(payload),
-  })
-
-  const rawText = await res.text()
+  let res: Response
+  let rawText: string
+  try {
+    res = await fetch(`https://graph.facebook.com/v20.0/${phoneId}/messages`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(10_000),
+    })
+    rawText = await res.text()
+  } catch (error) {
+    console.error(`[${logLabel}] transport_failed`, {
+      templateName: input.templateName,
+      error: error instanceof Error ? error.message : 'Erreur réseau inconnue',
+    })
+    throw error
+  }
   let raw: any = null
   try {
     raw = rawText ? JSON.parse(rawText) : null
@@ -277,22 +292,29 @@ async function sendTemplateRequest(input: WhatsAppTemplateSendInput): Promise<Wh
       statusCode: res.status,
       vercelEnv: process.env.VERCEL_ENV || 'local',
       phoneId,
-      tokenFingerprint,
       templateName: input.templateName,
       templateLanguage: languageCode,
-      raw: typeof raw === 'string' ? raw : JSON.stringify(raw),
+      errors: whatsappErrorDetails(raw?.error),
     })
 
     return {
       ok: false as const,
       reason: 'send_failed' as const,
-      message: typeof raw === 'string' ? raw : JSON.stringify(raw),
+      message: raw?.error ? whatsappFailureReason(raw.error) : 'Envoi refusé par Meta.',
       statusCode: res.status,
       raw,
     }
   }
 
   const messageId = raw?.messages?.[0]?.id ?? null
+  if (typeof messageId !== 'string' || !messageId) {
+    console.error(`[${logLabel}] invalid_provider_response`, {
+      statusCode: res.status,
+      templateName: input.templateName,
+      errors: whatsappErrorDetails(raw?.error),
+    })
+    return { ok: false, reason: 'send_failed', message: 'Réponse Meta invalide : identifiant de message absent.', statusCode: 502, raw }
+  }
   return { ok: true as const, messageId, raw }
 }
 
@@ -315,25 +337,34 @@ export async function sendOtpViaWhatsapp(phone: string, code: string): Promise<W
     }
   }
 
-  let result = await sendTemplateRequest({
-    phone: normalizedPhone,
-    templateName: templateConfig.name,
-    language: templateConfig.language,
-    components: buildAuthenticationTemplatePayload(normalizedPhone, code, templateConfig.buttonSubType || undefined).template.components,
-    logLabel: 'whatsapp-otp',
-  })
-
-  if (!result.ok && result.reason === 'send_failed' && !templateConfig.buttonSubType) {
-    result = await sendTemplateRequest({
+  try {
+    let result = await sendTemplateRequest({
       phone: normalizedPhone,
       templateName: templateConfig.name,
       language: templateConfig.language,
-      components: buildAuthenticationTemplatePayload(normalizedPhone, code, 'copy_code').template.components,
+      components: buildAuthenticationTemplatePayload(normalizedPhone, code, templateConfig.buttonSubType || undefined).template.components,
       logLabel: 'whatsapp-otp',
     })
-  }
 
-  return result
+    // Corriger uniquement une incompatibilité de paramètres du bouton OTP.
+    // Un refus de paiement, de droits ou une panne ne justifie pas un second envoi.
+    if (!result.ok && result.reason === 'send_failed' && !templateConfig.buttonSubType
+      && [100, 131008, 132000].includes(Number(result.raw?.error?.code))) {
+      result = await sendTemplateRequest({
+        phone: normalizedPhone,
+        templateName: templateConfig.name,
+        language: templateConfig.language,
+        components: buildAuthenticationTemplatePayload(normalizedPhone, code, 'copy_code').template.components,
+        logLabel: 'whatsapp-otp',
+      })
+    }
+
+    return result
+  } catch {
+    // Le transport a déjà écrit un log Error. Renvoyer un résultat d'échec permet
+    // aux deux parcours OTP de marquer le challenge SEND_FAILED plutôt que PENDING.
+    return { ok: false, reason: 'send_failed', message: 'Connexion au service WhatsApp interrompue ou délai dépassé.', statusCode: 502 }
+  }
 }
 
 export function verifyMetaWebhookSignature(rawBody: string, signatureHeader?: string | null) {

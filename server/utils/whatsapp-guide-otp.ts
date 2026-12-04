@@ -1,5 +1,6 @@
 import { prisma } from './prisma'
 import { normalizeWhatsAppPhoneNumber } from '~~/shared/utils/phone-number'
+import { whatsappFailureReason } from './whatsapp-errors'
 import {
   buildPhoneLookupVariants,
   createPublicOtpToken,
@@ -17,7 +18,11 @@ import {
 const GUIDE_LOGIN_PURPOSE = 'GUIDE_LOGIN'
 
 function logGuideOtp(event: string, payload: Record<string, unknown>) {
-  console.info(`[whatsapp-guide-otp] ${event}`, payload)
+  if (event === 'send_failed') {
+    console.error(`[whatsapp-guide-otp] ${event}`, payload)
+  } else {
+    console.info(`[whatsapp-guide-otp] ${event}`, payload)
+  }
 }
 
 function serializeForLog(value: unknown) {
@@ -33,26 +38,6 @@ function serializeForLog(value: unknown) {
 function derivedEmailFromPhone(phone: string) {
   const cleaned = phone.replace(/[^a-zA-Z0-9]/g, '')
   return `wa-guide-${cleaned || 'user'}@whatsapp.local`
-}
-
-function normalizeFailureReason(value: unknown) {
-  if (!value) return null
-  if (typeof value === 'string') return value
-  try {
-    return JSON.stringify(value)
-  } catch {
-    return 'unknown_error'
-  }
-}
-
-function extractWebhookFailureReason(status: any) {
-  const firstError = Array.isArray(status?.errors) ? status.errors[0] : null
-  return (
-    firstError?.title ||
-    firstError?.message ||
-    firstError?.error_data?.details ||
-    normalizeFailureReason(firstError)
-  )
 }
 
 async function findExistingGuideUser(normalizedPhone: string) {
@@ -203,7 +188,6 @@ export async function requestGuideWhatsappOtp(input: {
       normalizedPhone,
       reason: sendResult.reason,
       statusCode: sendResult.statusCode || null,
-      raw: serializeForLog(sendResult.raw),
       message: sendResult.message,
       allowDevFallback,
     })
@@ -250,7 +234,6 @@ export async function requestGuideWhatsappOtp(input: {
     challengeId: challenge.id,
     normalizedPhone,
     messageId: sendResult.messageId,
-    raw: serializeForLog(sendResult.raw),
     sentAt: now.toISOString(),
   })
 
@@ -497,7 +480,7 @@ export async function consumeGuideWhatsappWebhookPayload(payload: any) {
 
     const messageStatus = typeof status?.status === 'string' ? status.status : null
     const failureReason = messageStatus === 'failed'
-      ? extractWebhookFailureReason(status)
+      ? whatsappFailureReason(status.errors)
       : null
     const data: Record<string, any> = {
       lastWebhookPayload: status,
@@ -518,7 +501,8 @@ export async function consumeGuideWhatsappWebhookPayload(payload: any) {
       data,
     })
 
-    logGuideOtp('webhook_status_applied', {
+    // Les échecs sont déjà journalisés en Error dès l'entrée du webhook.
+    if (messageStatus !== 'failed') logGuideOtp('webhook_status_applied', {
       challengeId: challenge.id,
       messageId,
       previousChallengeStatus: challenge.status,

@@ -2,6 +2,7 @@ import { consumeGuideContactWebhookPayload } from '../../../utils/whatsapp-guide
 import { consumeGuideMessageHistoryWebhook } from '../../../utils/guide-whatsapp-history'
 import { consumeGuideWhatsappWebhookPayload } from '../../../utils/whatsapp-guide-otp'
 import { verifyMetaWebhookSignature } from '../../../utils/whatsapp-otp'
+import { logWhatsAppWebhookErrors } from '../../../utils/whatsapp-errors'
 
 export default defineEventHandler(async (event) => {
   const rawBody = await readRawBody(event, 'utf8')
@@ -12,7 +13,6 @@ export default defineEventHandler(async (event) => {
   console.info('[meta-whatsapp-webhook] payload_received', {
     contentLength: rawBody.length,
   })
-  console.info('[meta-whatsapp-webhook] raw_payload', rawBody)
 
   const signature = getHeader(event, 'x-hub-signature-256')
   if (!verifyMetaWebhookSignature(rawBody, signature)) {
@@ -47,8 +47,16 @@ export default defineEventHandler(async (event) => {
     return { ok: true, ignored: true }
   }
 
-  await consumeGuideContactWebhookPayload(payload)
-  await consumeGuideWhatsappWebhookPayload(payload)
-  await consumeGuideMessageHistoryWebhook(payload)
+  // Journaliser avant les écritures en base, y compris les messages inconnus :
+  // une panne de persistance ne doit pas masquer un refus de livraison Meta.
+  logWhatsAppWebhookErrors(payload)
+  try {
+    await consumeGuideContactWebhookPayload(payload)
+    await consumeGuideWhatsappWebhookPayload(payload)
+    await consumeGuideMessageHistoryWebhook(payload)
+  } catch (error) {
+    console.error('[meta-whatsapp-webhook] processing_failed', error)
+    throw error
+  }
   return { ok: true }
 })

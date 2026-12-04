@@ -95,6 +95,12 @@ export async function requestClimberWhatsappOtp(input: {
 
   const sendResult = await sendOtpViaWhatsapp(normalizedPhone, code)
   if (!sendResult.ok) {
+    console.error('[whatsapp-climber-otp] send_failed', {
+      challengeId: challenge.id,
+      reason: sendResult.reason,
+      statusCode: sendResult.statusCode || null,
+      message: sendResult.message,
+    })
     await db.whatsAppOtpChallenge.update({
       where: { id: challenge.id },
       data: {
