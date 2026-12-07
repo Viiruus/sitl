@@ -25,7 +25,7 @@ const loading = ref(false)
 const sending = ref(false)
 const error = ref<string | null>(null)
 const success = ref<string | null>(null)
-const membershipOffer = getAssociationMembershipOffer()
+const membershipOffer = getAssociationMembershipOffer(new Date(), 'GUIDE')
 
 onMounted(async () => {
   await fetch()

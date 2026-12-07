@@ -13,7 +13,7 @@ export async function recordAssociationMembership(
 ) {
   if (!input.accepted) return null
 
-  const offer = getAssociationMembershipOffer()
+  const offer = getAssociationMembershipOffer(new Date(), input.role)
 
   return db.associationMembership.upsert({
     where: {
