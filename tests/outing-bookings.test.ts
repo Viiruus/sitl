@@ -447,6 +447,31 @@ test('les exclusions sont enregistrées et restituées avec les disponibilités 
   assert.deepEqual((await read(event())).availability.blockedWindows, blockedWindows)
 })
 
+test('une période réservable est sauvegardée, autorise la publication et ne propose que ses dates libres', async () => {
+  currentUser = { id: 1, role: 'GUIDE', onboarded: true }
+  const original = globalThis.fetch
+  globalThis.fetch = async (url, input) => String(url).includes('/calendarList/')
+    ? Response.json({ id: 'primary', accessRole: 'owner' })
+    : original(url, input)
+  const update = (await import('../server/api/guides/calendar/index.put')).default as any
+  const read = (await import('../server/api/guides/calendar/index.get')).default as any
+  const windows = [{ weekday: null, start: '08:00', end: '18:00', from: day, until: addLocalDays(day, 3) }]
+  const blockedWindows = [{ weekday: null, allDay: true, start: '08:00', end: '18:00', from: addLocalDays(day, 1), until: addLocalDays(day, 1) }]
+  await update(event({ calendarId: 'primary', busyCalendarIds: ['primary'], availability: { ...settings, windows, blockedWindows } }))
+  assert.deepEqual((await read(event())).availability.windows, windows)
+  await schedule(db, 1, [])
+  externalBusy = [{ start: zonedDateTime(addLocalDays(day, 2), '08:00', 'Europe/Paris')!.toISOString(), end: zonedDateTime(addLocalDays(day, 2), '18:00', 'Europe/Paris')!.toISOString() }]
+  const result = await availability({ ...event(), query: { from: addLocalDays(day, -1), to: addLocalDays(day, 4) } })
+  assert.deepEqual(result.slots.map((slot: any) => localDate(new Date(slot.start), 'Europe/Paris')), [day, addLocalDays(day, 3)])
+  currentUser = { id: 2, role: 'CLIMBER', onboarded: true }
+  for (const offset of [-1, 1, 2, 4]) {
+    await assert.rejects(() => onDemand(event({ start: zonedDateTime(addLocalDays(day, offset), '08:00', 'Europe/Paris')!.toISOString() })), status(409))
+  }
+  assert.equal(await db.aventureSession.count(), 0)
+  const booked = await onDemand(event({ start: result.slots[1].start }))
+  assert.equal((await db.aventureSession.findUnique({ where: { id: booked.sessionId } })).dateDebut.toISOString(), result.slots[1].start)
+})
+
 test('une exclusion ajoutée pendant la réservation empêche la création du départ et nettoie Google', async () => {
   const original = globalThis.fetch
   globalThis.fetch = async (url, input) => {

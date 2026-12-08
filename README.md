@@ -111,6 +111,11 @@ Pour activer les réservations à la demande :
    les vacances. Elles sont prioritaires pour les nouvelles sorties à la
    demande ; les départs déjà programmés conservent leurs inscriptions.
 
+Les plages réservables peuvent être hebdomadaires ou couvrir une période
+de plusieurs jours : les mêmes horaires s’appliquent alors à chaque jour,
+week-ends et date de fin inclus. Les deux dates sont obligatoires pour une
+période. Les exclusions, l’agenda, le préavis et l’horizon restent applicables.
+
 Une journée entière à la demande exige une plage continue d’au moins huit
 heures sur chacune des journées concernées. Une demi-journée occupe quatre
 heures ; pour une durée en x,5 jours, elle se place le dernier jour. Les horaires

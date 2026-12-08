@@ -10,8 +10,9 @@ const { clear, fetch } = useUserSession()
 const [{ data: guideData }, { data, error, refresh }] = await Promise.all([useFetch('/api/guides/me'), useFetch('/api/guides/calendar')])
 const guide = computed(() => guideData.value?.guide ?? null)
 const form = reactive({ calendarId: 'primary', busyCalendarIds: ['primary'] as string[], availability: structuredClone(defaultAvailability) })
-type BlockedWindowMode = 'recurring' | 'period'
-const blockedWindowModes = ref<BlockedWindowMode[]>([])
+type WindowMode = 'recurring' | 'period'
+const windowModes = ref<WindowMode[]>([])
+const blockedWindowModes = ref<WindowMode[]>([])
 const availabilityLoaded = ref(false)
 watch(data, value => {
   if (!value) return
@@ -21,6 +22,7 @@ watch(data, value => {
   if (!availabilityLoaded.value) {
     const parsed = availabilitySchema.safeParse(value.availability)
     form.availability = parsed.success ? parsed.data : structuredClone(defaultAvailability)
+    windowModes.value = form.availability.windows.map(window => window.weekday === null ? 'period' : 'recurring')
     blockedWindowModes.value = form.availability.blockedWindows.map(window => window.weekday === null && window.from && window.until ? 'period' : 'recurring')
     availabilityLoaded.value = true
   }
@@ -31,7 +33,18 @@ const saving = ref(false)
 const openHelp = ref<'notice' | 'horizon' | null>(null)
 const message = ref('')
 const saveError = ref('')
-const addBlockedWindow = (mode: BlockedWindowMode) => {
+const addWindow = (mode: WindowMode) => {
+  form.availability.windows.push({ weekday: mode === 'period' ? null : 6, start: '08:00', end: '18:00', from: null, until: null })
+  windowModes.value.push(mode)
+}
+const changeWindowMode = (index: number) => {
+  form.availability.windows[index]!.weekday = windowModes.value[index] === 'period' ? null : 6
+}
+const removeWindow = (index: number) => {
+  form.availability.windows.splice(index, 1)
+  windowModes.value.splice(index, 1)
+}
+const addBlockedWindow = (mode: WindowMode) => {
   form.availability.blockedWindows.push({ weekday: mode === 'period' ? null : 6, allDay: true, start: '08:00', end: '18:00', from: null, until: null })
   blockedWindowModes.value.push(mode)
 }
@@ -118,16 +131,21 @@ const logout = async () => { await clear(); await fetch(); router.push('/moniteu
             <input id="availability-horizon" v-model.number="form.availability.horizonDays" aria-describedby="availability-horizon-help" type="number" min="1" max="365" required class="mt-2 block w-full rounded-xl border border-slate-300 p-3" />
           </div>
         </div>
-        <fieldset v-for="(window, index) in form.availability.windows" :key="index" class="grid gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-3">
+        <fieldset v-for="(window, index) in form.availability.windows" :key="index" data-bookable-window class="grid gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-3">
           <legend class="px-2 text-sm font-bold">Plage {{ index + 1 }}</legend>
-          <label class="text-sm">Jour<select v-model.number="window.weekday" class="mt-1 block w-full rounded-xl border border-slate-300 p-2"><option v-for="(day, i) in weekdays" :key="day" :value="i + 1">{{ day }}</option></select></label>
+          <label class="text-sm">Type de plage<select v-model="windowModes[index]" class="mt-1 block w-full rounded-xl border border-slate-300 p-2" @change="changeWindowMode(index)"><option value="recurring">Plage récurrente</option><option value="period">Période de plusieurs jours</option></select></label>
+          <label v-if="window.weekday !== null" class="text-sm">Jour<select v-model.number="window.weekday" class="mt-1 block w-full rounded-xl border border-slate-300 p-2"><option v-for="(day, i) in weekdays" :key="day" :value="i + 1">{{ day }}</option></select></label>
           <label class="text-sm">De<input v-model="window.start" type="time" required class="mt-1 block w-full rounded-xl border border-slate-300 p-2" /></label>
           <label class="text-sm">À<input v-model="window.end" type="time" required class="mt-1 block w-full rounded-xl border border-slate-300 p-2" /></label>
-          <label class="text-sm">À partir du (facultatif)<input v-model="window.from" type="date" class="mt-1 block w-full rounded-xl border border-slate-300 p-2" /></label>
-          <label class="text-sm">Jusqu’au (facultatif)<input v-model="window.until" type="date" :min="window.from || undefined" class="mt-1 block w-full rounded-xl border border-slate-300 p-2" /></label>
-          <button type="button" class="self-end rounded-xl border border-red-200 p-2 text-sm font-semibold text-red-700 hover:bg-red-50" @click="form.availability.windows.splice(index, 1)">Retirer cette plage</button>
+          <label class="text-sm">{{ window.weekday === null ? 'Date de début' : 'À partir du (facultatif)' }}<input v-model="window.from" type="date" :required="window.weekday === null" class="mt-1 block w-full rounded-xl border border-slate-300 p-2" /></label>
+          <label class="text-sm">{{ window.weekday === null ? 'Date de fin incluse' : 'Jusqu’au (facultatif)' }}<input v-model="window.until" type="date" :min="window.from || undefined" :required="window.weekday === null" class="mt-1 block w-full rounded-xl border border-slate-300 p-2" /></label>
+          <p v-if="window.weekday === null" class="text-sm text-slate-600 sm:col-span-3">Tous les jours de cette période sont ouverts aux horaires indiqués, week-ends compris. La date de fin est incluse. Les exclusions et les événements de Google Agenda restent prioritaires.</p>
+          <button type="button" class="self-end rounded-xl border border-red-200 p-2 text-sm font-semibold text-red-700 hover:bg-red-50" @click="removeWindow(index)">Retirer cette plage</button>
         </fieldset>
-        <button type="button" class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold hover:bg-slate-50" @click="form.availability.windows.push({ weekday: 6, start: '08:00', end: '18:00', from: null, until: null })">Ajouter une plage</button>
+        <div class="flex flex-wrap gap-3">
+          <button type="button" class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold hover:bg-slate-50" @click="addWindow('recurring')">Ajouter une plage</button>
+          <button type="button" class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold hover:bg-slate-50" @click="addWindow('period')">Ajouter une période réservable</button>
+        </div>
         <p v-if="!form.availability.windows.length" class="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">Ajoute puis enregistre au moins une plage réservable pour publier une sortie sans prochain départ. Les plages non réservables retirent des créneaux, mais n’ouvrent aucune disponibilité à elles seules.</p>
       </section>
       <section class="space-y-5 rounded-3xl bg-white p-6 ring-1 ring-slate-200 sm:p-8">

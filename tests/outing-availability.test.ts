@@ -10,6 +10,42 @@ const base = {
 const slots = (blockedWindows: unknown[], days = 0.5, from = '2027-01-09', to = from) =>
   generateOutingSlots(availabilitySchema.parse({ ...base, blockedWindows }), days, from, to, now)
 
+test('période réservable : tous les jours sont ouverts, week-end et date de fin inclus, sans déborder', () => {
+  const settings = availabilitySchema.parse({ ...base, windows: [{ weekday: null, start: '08:00', end: '18:00', from: '2027-01-08', until: '2027-01-11' }] })
+  const result = generateOutingSlots(settings, 1, '2027-01-07', '2027-01-12', now)
+  assert.deepEqual(result.map(slot => localDate(new Date(slot.start), settings.timeZone)), ['2027-01-08', '2027-01-09', '2027-01-10', '2027-01-11'])
+  const multiDay = generateOutingSlots(settings, 2, '2027-01-07', '2027-01-12', now)
+  assert.deepEqual(multiDay.map(slot => localDate(new Date(slot.start), settings.timeZone)), ['2027-01-08', '2027-01-09', '2027-01-10'])
+  assert.equal(multiDay.at(-1)!.end, '2027-01-11T17:00:00.000Z')
+})
+
+test('une période réservable complète les plages récurrentes et respecte les exclusions', () => {
+  const settings = availabilitySchema.parse({ ...base, windows: [
+    { weekday: 4, start: '08:00', end: '18:00' },
+    { weekday: null, start: '08:00', end: '18:00', from: '2027-01-08', until: '2027-01-11' },
+  ], blockedWindows: [{ weekday: 6, allDay: true }] })
+  const result = generateOutingSlots(settings, 1, '2027-01-07', '2027-01-12', now)
+  assert.deepEqual(result.map(slot => localDate(new Date(slot.start), settings.timeZone)), ['2027-01-07', '2027-01-08', '2027-01-10', '2027-01-11'])
+  assert.deepEqual(generateOutingSlots(settings, 2, '2027-01-08', '2027-01-11', now).map(slot => slot.start), ['2027-01-10T07:00:00.000Z'])
+})
+
+test('une période réservable respecte le préavis, l’horizon et les changements d’heure', () => {
+  const settings = availabilitySchema.parse({ ...base, minNoticeHours: 24, horizonDays: 2, windows: [{ weekday: null, start: '08:00', end: '18:00', from: '2027-01-08', until: '2027-01-11' }] })
+  assert.deepEqual(generateOutingSlots(settings, 1, '2027-01-08', '2027-01-11', new Date('2027-01-08T12:00:00Z')), [{ start: '2027-01-10T07:00:00.000Z', end: '2027-01-10T17:00:00.000Z' }])
+  assert.deepEqual(generateOutingSlots(settings, 2, '2027-01-08', '2027-01-11', new Date('2027-01-08T12:00:00Z')), [])
+  const summerTime = availabilitySchema.parse({ ...base, windows: [{ weekday: null, start: '08:00', end: '18:00', from: '2027-03-27', until: '2027-03-29' }] })
+  assert.deepEqual(generateOutingSlots(summerTime, 2, '2027-03-27', '2027-03-27', now), [{ start: '2027-03-27T07:00:00.000Z', end: '2027-03-28T16:00:00.000Z' }])
+})
+
+test('une période réservable exige deux dates valides et ordonnées ainsi que des horaires valides', () => {
+  const period = { weekday: null, start: '08:00', end: '18:00', from: '2027-01-08', until: '2027-01-11' }
+  for (const invalid of [
+    { ...period, from: null }, { ...period, until: '' },
+    { ...period, from: '2027-02-31' }, { ...period, until: '2027-01-07' },
+    { ...period, start: '18:00' }, { ...period, end: '25:00' },
+  ]) assert.equal(availabilitySchema.safeParse({ ...base, windows: [invalid] }).success, false)
+})
+
 test('deux journées entières : le samedi 12 décembre après-midi ne peut pas ouvrir un départ de deux jours', () => {
   const settings = availabilitySchema.parse({
     ...base,

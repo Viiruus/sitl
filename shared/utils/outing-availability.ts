@@ -16,12 +16,13 @@ export const availabilitySchema = z.object({
   minNoticeHours: z.number().int().min(0).max(2160),
   horizonDays: z.number().int().min(1).max(365),
   windows: z.array(z.object({
-    weekday: z.number().int().min(1).max(7),
+    weekday: z.number().int().min(1).max(7).nullable(),
     start: time,
     end: time,
     from: optionalDate,
     until: optionalDate,
-  }).refine(window => window.start < window.end && (!window.from || !window.until || window.from <= window.until), 'Plage horaire ou période invalide.')).max(100),
+  }).refine(window => window.start < window.end && (!window.from || !window.until || window.from <= window.until), 'Plage horaire ou période invalide.')
+    .refine(window => window.weekday !== null || Boolean(window.from && window.until), 'Renseigne les dates de début et de fin de la période réservable.')).max(100),
   blockedWindows: z.array(blockedWindowSchema).max(100).default([]),
 })
 export type AvailabilitySettings = z.infer<typeof availabilitySchema>
@@ -98,7 +99,7 @@ export function generateOutingSlots(settings: AvailabilitySettings, days: number
   }
   const openWindows = (day: string) => {
     const weekday = new Date(`${day}T12:00:00Z`).getUTCDay() || 7
-    return settings.windows.filter(window => window.weekday === weekday && (!window.from || window.from <= day) && (!window.until || window.until >= day))
+    return settings.windows.filter(window => (window.weekday === null || window.weekday === weekday) && (!window.from || window.from <= day) && (!window.until || window.until >= day))
   }
   for (let day = from, count = 0; day <= to && day <= lastDay && count < 367; day = addLocalDays(day, 1), count++) {
     const length = Math.ceil(days)
