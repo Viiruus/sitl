@@ -333,10 +333,11 @@ const handleDeleteAdventure = async (aventure: any) => {
                   Publier
                 </button>
                 <p
-                  v-if="!aventure.estPublie && !aventure.sessions.length"
+                  v-if="!aventure.estPublie && !aventure.prochainSession"
                   class="text-right text-[11px] text-amber-700"
                 >
-                  Sans prochain départ, connecte ton agenda dans Mes disponibilités.
+                  À la demande : les dates proposées suivent tes plages réservables dans
+                  <NuxtLink to="/moniteurs/disponibilites" class="underline">Mes disponibilités</NuxtLink>.
                 </p>
                 <button
                   v-if="aventure.estPublie"

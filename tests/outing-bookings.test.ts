@@ -281,12 +281,20 @@ test('authentification, inscription complète, publication et créneau exact son
 test('sans départ futur, publication exige agenda connecté et plages explicites', async () => {
   await schedule(db, 1, [])
   await db.guideCalendarConnection.update({ where: { guideId: 1 }, data: { availability: defaultAvailability } })
-  await assert.rejects(() => schedule(db, 1, []), status(422))
+  const missingWindows = (error: any) => error.statusCode === 422 && error.message.includes('Ton Google Agenda est connecté, mais aucune plage réservable')
+  await assert.rejects(() => schedule(db, 1, []), missingWindows)
+  await db.guideCalendarConnection.update({ where: { guideId: 1 }, data: { availability: {
+    ...defaultAvailability,
+    blockedWindows: [{ weekday: null, allDay: true, start: '08:00', end: '18:00', from: day, until: addLocalDays(day, 7) }],
+  } } })
+  await assert.rejects(() => schedule(db, 1, []), missingWindows)
   await schedule(db, 1, [{ dateDebut: new Date(start), statut: 'OUVERT' }])
+  await db.guideCalendarConnection.update({ where: { guideId: 1 }, data: { availability: { ...settings, timeZone: 'invalid' } } })
+  await assert.rejects(() => schedule(db, 1, []), (error: any) => error.statusCode === 422 && error.message.startsWith('Vérifie puis enregistre'))
   await db.guideCalendarConnection.deleteMany()
   const response = await availability({ ...event(), query: { from: day, to: day } })
   assert.deepEqual(response.slots, []); assert.ok(response.unavailableReason)
-  await assert.rejects(() => schedule(db, 1, []), status(422))
+  await assert.rejects(() => schedule(db, 1, []), (error: any) => error.statusCode === 422 && error.message.includes('connecte ton Google Agenda'))
 })
 
 test('la configuration moniteur ne révèle aucun token et exige un compte moniteur', async () => {

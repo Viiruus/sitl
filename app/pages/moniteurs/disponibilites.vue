@@ -128,7 +128,7 @@ const logout = async () => { await clear(); await fetch(); router.push('/moniteu
           <button type="button" class="self-end rounded-xl border border-red-200 p-2 text-sm font-semibold text-red-700 hover:bg-red-50" @click="form.availability.windows.splice(index, 1)">Retirer cette plage</button>
         </fieldset>
         <button type="button" class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold hover:bg-slate-50" @click="form.availability.windows.push({ weekday: 6, start: '08:00', end: '18:00', from: null, until: null })">Ajouter une plage</button>
-        <p v-if="!form.availability.windows.length" class="text-sm text-slate-500">Aucun nouveau créneau à la demande ne sera proposé tant que tu n’as pas ajouté de plage.</p>
+        <p v-if="!form.availability.windows.length" class="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">Ajoute puis enregistre au moins une plage réservable pour publier une sortie sans prochain départ. Les plages non réservables retirent des créneaux, mais n’ouvrent aucune disponibilité à elles seules.</p>
       </section>
       <section class="space-y-5 rounded-3xl bg-white p-6 ring-1 ring-slate-200 sm:p-8">
         <h2 class="text-xl font-semibold">Mes plages non réservables</h2>

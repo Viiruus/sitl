@@ -14,6 +14,8 @@ export function validateOutingOffer(data: { offreType: string; nombreSeances?: n
 export async function assertOutingSchedule(db: any, guideId: number, sessions: { dateDebut: Date; statut: string }[]) {
   if (sessions.some(session => ['OUVERT', 'COMPLET'].includes(session.statut) && +session.dateDebut > Date.now())) return
   const connection = await db.guideCalendarConnection.findUnique({ where: { guideId }, select: { availability: true } })
-  const parsed = availabilitySchema.safeParse(connection?.availability)
-  if (!parsed.success || !parsed.data.windows.length) throw createError({ statusCode: 422, statusMessage: 'Sans prochain départ, connecte ton Google Agenda et définis tes plages réservables dans Mes disponibilités.' })
+  if (!connection) throw createError({ statusCode: 422, message: 'Sans prochain départ, connecte ton Google Agenda et définis tes plages réservables dans Mes disponibilités.' })
+  const parsed = availabilitySchema.safeParse(connection.availability)
+  if (!parsed.success) throw createError({ statusCode: 422, message: 'Vérifie puis enregistre tes plages réservables dans Mes disponibilités avant de publier une sortie à la demande.' })
+  if (!parsed.data.windows.length) throw createError({ statusCode: 422, message: 'Ton Google Agenda est connecté, mais aucune plage réservable n’est enregistrée. Ajoute au moins une plage dans Mes disponibilités ; les plages non réservables servent uniquement à exclure des créneaux.' })
 }
