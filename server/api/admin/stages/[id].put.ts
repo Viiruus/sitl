@@ -5,13 +5,13 @@ import { adminStageSchema } from '../../../utils/admin-stage-schema'
 export default defineEventHandler(async (event) => {
   const { db } = await requireAdmin(event)
   const id = Number(event.context.params?.id)
-  if (!Number.isInteger(id) || id <= 0) throw createError({ statusCode: 400, statusMessage: 'Stage invalide' })
+  if (!Number.isInteger(id) || id <= 0) throw createError({ statusCode: 400, statusMessage: 'Sortie invalide' })
   const body = adminStageSchema.parse(await readBody(event))
   if (body.placesMin > body.placesMax) throw createError({ statusCode: 422, statusMessage: 'Le minimum de places dépasse le maximum.' })
   if ((body.latitude == null) !== (body.longitude == null)) throw createError({ statusCode: 422, statusMessage: 'Latitude et longitude doivent être renseignées ensemble.' })
 
   const existing = await db.aventure.findUnique({ where: { id }, select: { id: true, slug: true } })
-  if (!existing) throw createError({ statusCode: 404, statusMessage: 'Stage introuvable' })
+  if (!existing) throw createError({ statusCode: 404, statusMessage: 'Sortie introuvable' })
   const guide = await db.user.findFirst({ where: { id: body.guideId, role: 'GUIDE' }, select: { id: true } })
   if (!guide) throw createError({ statusCode: 422, statusMessage: 'Le moniteur sélectionné est invalide.' })
   const slugOwner = await db.aventure.findUnique({ where: { slug: body.slug }, select: { id: true } })

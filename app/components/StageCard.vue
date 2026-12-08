@@ -1,19 +1,21 @@
 <script setup lang="ts">
 import { buildStoredSrcset, resolveStoredImageSrc } from '~/composables/useStoredImageVariants'
 import { formatDurationDays, formatSessionRangeLabel } from '~~/shared/utils/aventure-schedule'
+import { departureProgress } from '~~/shared/utils/outing-availability'
 import { getGuideRoleLabel } from '~~/shared/utils/guide-gender'
 
 const props = withDefaults(defineProps<{
   stage: any
   session?: any
-  headingLevel?: 'h2' | 'h3'
+  headingLevel?: 'h2' | 'h3' | 'h4'
   imageSizes?: string
   withBorder?: boolean
+  showGuide?: boolean
 }>(), {
-  session: null,
   headingLevel: 'h2',
   imageSizes: '(min-width: 1280px) 33vw, (min-width: 768px) 50vw, 100vw',
   withBorder: true,
+  showGuide: true,
 })
 
 const disciplineLabels: Record<string, string> = {
@@ -40,7 +42,7 @@ const disciplineImages: Record<string, string> = {
   VIA_FERRATA: '/images/rappel-Calanques.jpg',
 }
 
-const displaySession = computed(() => props.session ?? props.stage?.nextSession ?? null)
+const displaySession = computed(() => props.session === undefined ? props.stage?.nextSession ?? null : props.session)
 
 const formatDisciplineLabel = (value?: string | null) => {
   if (!value) return 'Escalade'
@@ -68,14 +70,18 @@ const guideAvatarSrc = (stage: any) =>
 const guideAvatarSrcset = (stage: any) => buildStoredSrcset(stage?.guideImageVariants)
 
 const formatSessionRange = (session: any) => {
-  if (!session) return 'Date à confirmer'
+  if (!session) return 'À la demande · choisis ta date'
   return formatSessionRangeLabel(session.dateDebut, session.dateFin)
 }
+
+const actionLabel = computed(() => displaySession.value
+  ? 'Voir ce départ'
+  : props.stage?.sessions?.length ? 'Choisir une autre date' : 'Choisir ma date')
 </script>
 
 <template>
   <NuxtLink
-    :to="`/stages-escalade/${stage.slug}`"
+    :to="`/sorties-escalade/${stage.slug}`"
     class="block overflow-hidden rounded-3xl bg-brand-950 shadow-2xl shadow-black/20 transition duration-300 hover:-translate-y-1 hover:shadow-3xl hover:shadow-black/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-secondaryBrand-400"
     :class="withBorder ? 'border border-brand-900 hover:border-secondaryBrand-500/50' : 'border-0'"
   >
@@ -89,7 +95,7 @@ const formatSessionRange = (session: any) => {
         :sizes="imageSizes"
         loading="lazy"
       />
-      <StageSoldOutRibbon v-if="stage.estComplet" />
+      <StageSoldOutRibbon v-if="stage.estComplet && !stage.onDemandAvailable" />
       <div class="absolute inset-0 bg-gradient-to-t from-brand-950 via-brand-950/40 to-transparent" />
       <div class="absolute inset-0 flex flex-col justify-between px-6 py-6 text-white">
         <div class="flex flex-wrap items-center gap-3 text-xs text-white sm:flex-row sm:justify-between">
@@ -98,7 +104,7 @@ const formatSessionRange = (session: any) => {
               {{ formatDisciplineLabel(stage.discipline) }}
             </span>
             <span class="inline-flex items-center rounded-full border border-brand-200/40 bg-brand-950/60 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-white">
-              {{ formatDurationDays(stage.jours) }}
+              {{ stage.offreType === 'FORFAIT' ? `${stage.nombreSeances} séances · forfait` : formatDurationDays(stage.jours) }}
             </span>
           </div>
           <div class="ml-auto">
@@ -139,8 +145,11 @@ const formatSessionRange = (session: any) => {
       </div>
     </div>
     <div class="flex flex-1 flex-col p-5">
-      <div class="flex items-center justify-between text-sm text-white">
-        <div class="flex items-center gap-3 text-sm text-brand-100/80">
+      <slot name="departure-status">
+        <p v-if="displaySession" class="mb-3 text-xs text-brand-100/80">{{ departureProgress(displaySession.placesReservees || 0, stage.placesMin || 1) }}</p>
+      </slot>
+      <div class="flex items-center justify-between text-sm text-white" :class="showGuide ? '' : 'min-h-16 gap-3'">
+        <div v-if="showGuide" class="flex items-center gap-3 text-sm text-brand-100/80">
           <img
             :src="guideAvatarSrc(stage)"
             :srcset="guideAvatarSrcset(stage)"
@@ -159,8 +168,12 @@ const formatSessionRange = (session: any) => {
             </p>
           </div>
         </div>
-        <span class="font-semibold text-right">
+        <span class="font-semibold" :class="showGuide ? 'text-right' : 'shrink-0 text-left text-lg'">
           {{ stage.prixParPersonne }} € <span class="text-xs text-brand-200">/ pers</span>
+          <span v-if="stage.offreType === 'FORFAIT'" class="block text-xs font-normal text-brand-200">Le forfait complet</span>
+        </span>
+        <span v-if="!showGuide" class="max-w-40 rounded-xl bg-secondaryBrand-400/10 px-3 py-2 text-center text-sm font-semibold leading-5 text-secondaryBrand-200 transition hover:bg-secondaryBrand-400/20">
+          {{ actionLabel }}
         </span>
       </div>
     </div>

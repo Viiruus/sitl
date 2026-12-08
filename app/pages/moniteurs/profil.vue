@@ -531,7 +531,7 @@ const logout = async () => {
             <div>
               <label class="text-sm font-medium text-slate-600">Conditions générales de vente (CGV)</label>
               <p class="mt-1 text-xs text-slate-500">
-                Modèle transverse à tous tes stages. Les variables globales se règlent ici, les variables de stage sont injectées automatiquement depuis les informations du stage que tu crées.
+                Modèle transverse à toutes tes sorties. Les variables globales se règlent ici, les variables de sortie sont injectées automatiquement depuis les informations de la sortie que tu crées.
               </p>
             </div>
             <button
@@ -555,7 +555,7 @@ const logout = async () => {
                   </h3>
                   <p class="text-xs leading-5 text-slate-600">
                     Elles décrivent ton activité, tes règles commerciales ou tes infos légales. Complète-les une fois
-                    dans ce modèle : elles seront utilisées de la même façon sur toutes tes fiches stage.
+                    dans ce modèle : elles seront utilisées de la même façon sur toutes tes fiches sortie.
                   </p>
                 </div>
               </div>
@@ -587,11 +587,11 @@ const logout = async () => {
                 </span>
                 <div class="space-y-2">
                   <h3 class="text-sm font-semibold text-slate-900">
-                    Variables automatiques de stage
+                    Variables automatiques de sortie
                   </h3>
                   <p class="text-xs leading-5 text-slate-600">
                     Ne les remplace pas ici si tu veux garder le modèle dynamique. Sur la fiche publique, elles sont
-                    remplacées par le titre, le lieu, les dates, le prix, le niveau ou les infos matériel du stage.
+                    remplacées par le titre, le lieu, les dates, le prix, le niveau ou les infos matériel de la sortie.
                   </p>
                 </div>
               </div>
@@ -603,7 +603,7 @@ const logout = async () => {
                 >{{ '[' + variable + ']' }}</code>
               </div>
               <p class="mt-3 text-xs leading-5 text-slate-500">
-                Si une information manque dans la fiche stage, la variable reste visible telle quelle pour signaler
+                Si une information manque dans la fiche sortie, la variable reste visible telle quelle pour signaler
                 qu’elle doit être complétée.
               </p>
             </div>

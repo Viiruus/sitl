@@ -4,9 +4,9 @@ import { resolvePublicSiteUrl } from '~~/shared/utils/site-url'
 const runtimeConfig = useRuntimeConfig()
 const canonicalUrl = computed(() => {
   try {
-    return new URL('/stages-escalade', resolvePublicSiteUrl(runtimeConfig.public.publicUrl)).toString()
+    return new URL('/sorties-escalade', resolvePublicSiteUrl(runtimeConfig.public.publicUrl)).toString()
   } catch {
-    return '/stages-escalade'
+    return '/sorties-escalade'
   }
 })
 
@@ -20,9 +20,9 @@ useHead(() => ({
 }))
 
 useSeoMeta({
-  title: 'Tous les stages d’escalade | Aventures outdoor',
+  title: 'Sorties escalade · départs, sorties à la demande et forfaits',
   description:
-    'Découvre nos stages d’escalade en falaise, grande voie, bloc, terrain d\'aventure et via ferrata. Moniteurs locaux et progression.',
+    'Sorties escalade en falaise, grande voie, bloc et via ferrata. Rejoins un départ, choisis ta date ou progresse avec un forfait de plusieurs séances.',
   robots: 'index, follow, max-image-preview:large',
 })
 </script>
@@ -41,7 +41,7 @@ useSeoMeta({
           />
           <img
             src="/images/falaise-Calanques2.jpg"
-            alt="Stages d'escalade par les moniteurs de la Brigade du kiff"
+            alt="Sorties d'escalade par les moniteurs de la Brigade du kiff"
             class="size-full object-cover opacity-30"
             width="4000"
             height="1848"
@@ -54,10 +54,10 @@ useSeoMeta({
         <section class="relative isolate overflow-hidden py-24 sm:py-20">
           <div class="max-w-5xl space-y-6">
             <h1 class="text-4xl font-semibold tracking-tight text-pretty text-white sm:text-5xl">
-              Embarque pour ta prochaine aventure d'escalade
+              Trouve ta prochaine sortie escalade
             </h1>
             <p class="text-base text-brand-100/80">
-              Choisis un stage, inscris-toi et entre directement en contact avec la monitrice ou le moniteur de l’aventure. Tu organises ton séjour et tu comptes les dodos jusqu’au départ 🤩
+              Rejoins un prochain départ ou choisis une date dans les disponibilités d’un moniteur. D’une demi-journée de découverte au forfait de plusieurs séances, réserve ta sortie puis prépare-la avec ton moniteur sur WhatsApp. Le règlement se fait directement avec lui.
             </p>
           </div>
         </section>

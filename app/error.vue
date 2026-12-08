@@ -39,7 +39,7 @@ useSeoMeta({
 })
 
 const goHome = () => clearError({ redirect: '/' })
-const seeStages = () => clearError({ redirect: '/stages-escalade' })
+const seeStages = () => clearError({ redirect: '/sorties-escalade' })
 
 const retry = () => {
   if (import.meta.client) window.location.reload()
@@ -104,7 +104,7 @@ const retry = () => {
             class="inline-flex items-center justify-center rounded-full border border-white/15 bg-white/5 px-6 py-3.5 text-sm font-semibold text-white backdrop-blur hover:border-white/30 hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
             @click="seeStages"
           >
-            Voir les stages
+            Voir les sorties
           </button>
         </div>
 

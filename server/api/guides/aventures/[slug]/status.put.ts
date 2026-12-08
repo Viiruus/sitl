@@ -1,3 +1,4 @@
+import { assertOutingSchedule } from '../../../../utils/outing-offer'
 import { z } from 'zod'
 import { prisma } from '../../../../utils/prisma'
 import { notifyStageNotificationSubscribers } from '../../../../utils/stage-notifications'
@@ -81,6 +82,7 @@ export default defineEventHandler(async (event) => {
     select: {
       id: true,
       estPublie: true,
+      placesMin: true,
       sousTitre: true,
       niveauMinimum: true,
       descriptionCourte: true,
@@ -91,6 +93,8 @@ export default defineEventHandler(async (event) => {
       sessions: {
         select: {
           id: true,
+          dateDebut: true,
+          statut: true,
         },
       },
     },
@@ -101,6 +105,7 @@ export default defineEventHandler(async (event) => {
   }
 
   if (body.estPublie) {
+    if (existing.placesMin < 1) throw createError({ statusCode: 422, statusMessage: 'Précise le nombre minimum d’inscrits nécessaire au départ dans la fiche de la sortie.' })
     assertPublishedAdventureFields({
       estPublie: true,
       sousTitre: existing.sousTitre,
@@ -112,12 +117,7 @@ export default defineEventHandler(async (event) => {
       nonInclus: existing.nonInclus,
     })
 
-    if (existing.sessions.length === 0) {
-      throw createError({
-        statusCode: 422,
-        statusMessage: 'Ajoute au moins une session avant de publier ce stage.',
-      })
-    }
+    await assertOutingSchedule(db, Number(session.user.id), existing.sessions)
   }
 
   await db.aventure.update({

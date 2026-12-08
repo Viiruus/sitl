@@ -56,7 +56,7 @@ export const useStages = () => {
       type: 'falaise',
 
 
-      title: 'Stage falaise à Buoux',
+      title: 'Sortie falaise à Buoux',
       location: 'Buoux, Luberon',
       description: 'À la belle falaise de Buoux pour se perfectionner et prendre confiance.',
 
@@ -107,7 +107,7 @@ export const useStages = () => {
       id: 3,
       slug: 'bauges',
       type: 'falaise',
-      title: 'Stage falaise dans les Bauges',
+      title: 'Sortie falaise dans les Bauges',
       location: 'Massif des Bauges, Savoie',
       description: 'Je te fais découvrir le massif dans lequel je vis. Plusieurs secteurs très intéressants sont envisageables en fonction des conditions et du niveau du groupe.',
       imageUrl: '/images/falaise-Bauges-Chatelard-Garins.jpg',

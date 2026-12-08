@@ -8,7 +8,7 @@
 
   useSeoMeta({
     title: 'Mon profil grimpeur',
-    description: 'Gère ton profil grimpeur et tes inscriptions aux stages.',
+    description: 'Gère ton profil grimpeur et tes inscriptions aux sorties.',
     robots: 'noindex, nofollow',
   })
 
@@ -168,7 +168,7 @@
 
   const bookingAdventureLink = (booking: any) => {
     const slug = booking?.session?.aventure?.slug
-    return slug ? `/stages-escalade/${slug}` : '/stages-escalade'
+    return slug ? `/sorties-escalade/${slug}` : '/sorties-escalade'
   }
 
   const bookingLocationLabel = (booking: any) => {
@@ -313,7 +313,7 @@
               Mon compte
             </p>
             <NuxtLink
-              to="/stages-escalade"
+              to="/sorties-escalade"
               class="inline-flex items-center gap-2 rounded-full border border-brand-700 px-3 py-2 text-sm text-white hover:bg-brand-800/60 transition"
             >
               ← Revenir aux aventures
@@ -380,10 +380,10 @@
                 </p>
               </div>
               <NuxtLink
-                to="/stages-escalade"
+                to="/sorties-escalade"
                 class="inline-flex items-center justify-center gap-2 rounded-full border border-secondaryBrand-300/60 bg-secondaryBrand-400/15 px-4 py-2 text-sm font-semibold text-secondaryBrand-100 transition hover:bg-secondaryBrand-400/25"
               >
-                Voir les stages
+                Voir les sorties
               </NuxtLink>
             </div>
 
@@ -577,7 +577,7 @@
             <summary class="flex cursor-pointer items-center justify-between gap-3 text-left">
               <div>
                 <p class="text-sm font-semibold text-white">
-                  Stages annulés
+                  Sorties annulées
                 </p>
                 <p class="text-xs text-brand-100/70">
                   {{ cancelledBookings.length }} pré-inscription<span v-if="cancelledBookings.length > 1">s</span> annulée<span v-if="cancelledBookings.length > 1">s</span>
@@ -1304,7 +1304,7 @@
                 Annuler cette pré-inscription ?
               </h3>
               <p class="text-sm text-brand-100/80 leading-relaxed">
-                Tu es à un clic d'annuler ta prochaine aventure : en es-tu sûr ? Tu peux te faire remplacer en partageant la page du stage autour de toi.
+                Tu es à un clic d'annuler ta prochaine aventure : en es-tu sûr ? Tu peux te faire remplacer en partageant la page de la sortie autour de toi.
               </p>
             </div>
             <button

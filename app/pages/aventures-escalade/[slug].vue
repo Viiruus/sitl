@@ -5,7 +5,7 @@ const slug = typeof route.params.slug === 'string' ? route.params.slug : null
 
 await navigateTo(
   {
-    path: slug ? `/stages-escalade/${slug}` : '/stages-escalade',
+    path: slug ? `/sorties-escalade/${slug}` : '/sorties-escalade',
     query: route.query,
     hash: route.hash,
   },

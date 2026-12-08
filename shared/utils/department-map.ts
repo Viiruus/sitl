@@ -64,10 +64,10 @@ export const buildDepartmentMapPoints = (
       id: `stage-${stage.id}`,
       kind: 'stage' as const,
       title: stage.titre,
-      locationLabel: stage.lieuLabel || 'Lieu du stage',
+      locationLabel: stage.lieuLabel || 'Lieu de la sortie',
       latitude: stage.latitude,
       longitude: stage.longitude,
-      url: `/stages-escalade/${encodeURIComponent(stage.slug)}`,
+      url: `/sorties-escalade/${encodeURIComponent(stage.slug)}`,
     }]
   }),
 ]

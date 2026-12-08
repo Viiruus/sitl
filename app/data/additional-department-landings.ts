@@ -7,8 +7,8 @@ import type { DepartmentLandingContent } from './department-landings'
 export const additionalDepartmentLandings: DepartmentLandingContent[] = [
   {
     code: '33',
-    seoTitle: 'Escalade en Gironde : Bordeaux, Frontenac & stages',
-    seoDescription: 'Passe de la salle au rocher en Gironde : moniteurs autour de Bordeaux, sorties à Frontenac et stages locaux pour découvrir la falaise ou progresser.',
+    seoTitle: 'Escalade en Gironde : Bordeaux, Frontenac & sorties',
+    seoDescription: 'Passe de la salle au rocher en Gironde : moniteurs autour de Bordeaux, sorties à Frontenac et sorties locales pour découvrir la falaise ou progresser.',
     hero: {
       eyebrow: 'Bordeaux, Frontenac et Entre-deux-Mers',
       title: 'Escalade en Gironde',
@@ -24,7 +24,7 @@ export const additionalDepartmentLandings: DepartmentLandingContent[] = [
       { eyebrow: 'Un objectif personnel', title: 'Retrouver de la fluidité en tête', description: 'Tu aimerais mieux te placer ou gagner en confiance ? Une séance privée permet de travailler une difficulté précise et de prendre des repères pour la suite.', cta: 'Parler de ta progression' },
     ],
     stagesTitle: 'Tes prochaines dates de falaise en Gironde et à proximité',
-    stagesIntro: 'Consulte les stages qui ont lieu en Gironde ou près de sa frontière. Le programme, les dates et les prérequis t’aident à choisir une aventure cohérente avec ta pratique.',
+    stagesIntro: 'Consulte les sorties qui ont lieu en Gironde ou près de sa frontière. Le programme, les dates et les prérequis t’aident à choisir une aventure cohérente avec ta pratique.',
     areasTitle: 'Bordeaux pour le départ, Frontenac pour le rocher',
     areasIntro: 'Ton point de départ et ta mobilité comptent dans l’organisation de la sortie. Définis le rendez-vous avec ton moniteur avant de prévoir les déplacements.',
     areas: [
@@ -34,7 +34,7 @@ export const additionalDepartmentLandings: DepartmentLandingContent[] = [
     ],
     faqTitle: 'Organiser ta sortie de falaise depuis Bordeaux',
     faqs: [
-      { question: 'Peut-on découvrir la falaise en Gironde après avoir grimpé uniquement en salle ?', answer: 'Parle de ta pratique actuelle au moniteur, en bloc, en moulinette ou en tête. Il pourra préparer une séance pour découvrir le rocher et les techniques utiles à ton objectif. Les prérequis d’un stage se vérifient sur sa fiche.' },
+      { question: 'Peut-on découvrir la falaise en Gironde après avoir grimpé uniquement en salle ?', answer: 'Parle de ta pratique actuelle au moniteur, en bloc, en moulinette ou en tête. Il pourra préparer une séance pour découvrir le rocher et les techniques utiles à ton objectif. Les prérequis d’une sortie se vérifient sur sa fiche.' },
       { question: 'Comment préparer une sortie à Frontenac ?', answer: 'Indique tes dates, le nombre de participants et votre expérience. Le moniteur précisera le secteur, le matériel et les modalités de rendez-vous. Prévoyez les déplacements après avoir confirmé l’organisation de la sortie.' },
       { question: 'Un moniteur peut-il m’aider à travailler ma confiance en tête ?', answer: 'Explique ce qui te freine et dans quelles situations tu te sens à l’aise. Le moniteur pourra discuter d’une séance progressive, avec des exercices et un terrain choisis selon ton expérience. Un accompagnement peut aussi se construire sur plusieurs rendez-vous.' },
     ],
@@ -44,8 +44,8 @@ export const additionalDepartmentLandings: DepartmentLandingContent[] = [
   },
   {
     code: '16',
-    seoTitle: 'Escalade en Charente : Angoulême, Eaux Claires & stages',
-    seoDescription: 'Prépare une sortie d’escalade en Charente : moniteurs, stages près d’Angoulême, falaises des Eaux Claires à Puymoyen et projets autour de Châteauneuf.',
+    seoTitle: 'Escalade en Charente : Angoulême, Eaux Claires & sorties',
+    seoDescription: 'Prépare une sortie d’escalade en Charente : moniteurs, sorties près d’Angoulême, falaises des Eaux Claires à Puymoyen et projets autour de Châteauneuf.',
     hero: {
       eyebrow: 'Angoulême, Puymoyen et vallée de la Charente',
       title: 'Escalade en Charente',
@@ -58,9 +58,9 @@ export const additionalDepartmentLandings: DepartmentLandingContent[] = [
     projects: [
       { eyebrow: 'Découvrir un nouveau terrain', title: 'Essayer la falaise près d’Angoulême', description: 'Tes premières prises dehors se préparent selon ton expérience et ton aisance avec la hauteur. Une sortie accompagnée te donne le temps de prendre tes marques.', cta: 'Préparer ta séance découverte' },
       { eyebrow: 'Une séance ciblée', title: 'Améliorer tes placements', description: 'Tu voudrais grimper avec moins d’effort ? Parle de tes difficultés pour construire une séance autour de la lecture, de l’équilibre et de la précision du mouvement.', cta: 'Définir ce que tu veux travailler' },
-      { eyebrow: 'Plusieurs jours sur le rocher', title: 'Prendre le temps d’un stage', description: 'Un programme sur plusieurs journées permet de revenir sur les apprentissages. Compare les objectifs et les prérequis avec ta pratique récente avant de choisir tes dates.', cta: 'Échanger sur ton projet de stage' },
+      { eyebrow: 'Plusieurs jours sur le rocher', title: 'Prendre le temps d’une sortie', description: 'Un programme sur plusieurs journées permet de revenir sur les apprentissages. Compare les objectifs et les prérequis avec ta pratique récente avant de choisir tes dates.', cta: 'Échanger sur ton projet de sortie' },
     ],
-    stagesTitle: 'Les stages pour travailler ta grimpe en Charente et à proximité',
+    stagesTitle: 'Les sorties pour travailler ta grimpe en Charente et à proximité',
     stagesIntro: 'Retrouve les programmes organisés en Charente ou près de ses frontières. Prends le temps de lire ce qui sera travaillé, puis choisis une date adaptée à ton objectif.',
     areasTitle: 'Les Eaux Claires, Châteauneuf ou une sortie depuis Cognac',
     areasIntro: 'Le paysage de falaises et ton lieu de séjour donnent des points de repère. Le choix des voies appartient ensuite à la préparation de ta séance avec le moniteur.',
@@ -71,7 +71,7 @@ export const additionalDepartmentLandings: DepartmentLandingContent[] = [
     ],
     faqTitle: 'Préparer tes journées de rocher en Charente',
     faqs: [
-      { question: 'Comment choisir un stage aux Eaux Claires ?', answer: 'Compare le programme et les prérequis avec ta pratique actuelle. Si tu hésites, décris tes expériences récentes au moniteur et ce que tu veux apprendre. Il pourra préciser les objectifs et le déroulement des journées.' },
+      { question: 'Comment choisir une sortie aux Eaux Claires ?', answer: 'Compare le programme et les prérequis avec ta pratique actuelle. Si tu hésites, décris tes expériences récentes au moniteur et ce que tu veux apprendre. Il pourra préciser les objectifs et le déroulement des journées.' },
       { question: 'Peut-on organiser une première sortie près d’Angoulême ?', answer: 'Une découverte se prépare avec un secteur et des voies adaptés au groupe. Indique les âges, l’expérience de chacun et vos disponibilités. Le moniteur précisera le rendez-vous, le matériel et les possibilités de séance.' },
       { question: 'Comment préparer une séance consacrée aux placements sur le calcaire ?', answer: 'Parle de ce qui te pose problème : lecture des pieds, équilibre, rythme ou confiance. Ces éléments permettent de choisir un objectif et des exercices adaptés. Ton niveau de salle est un repère à compléter avec ton expérience en falaise.' },
     ],
@@ -81,12 +81,12 @@ export const additionalDepartmentLandings: DepartmentLandingContent[] = [
   },
   {
     code: '24',
-    seoTitle: 'Escalade en Dordogne : Périgord, Périgueux & stages',
-    seoDescription: 'Ajoute la grimpe à ton séjour en Dordogne : moniteurs, stages en Périgord et sorties en falaise depuis Périgueux, Bergerac ou Sarlat.',
+    seoTitle: 'Escalade en Dordogne : Périgord, Périgueux & sorties',
+    seoDescription: 'Ajoute la grimpe à ton séjour en Dordogne : moniteurs, sorties en Périgord et sorties en falaise depuis Périgueux, Bergerac ou Sarlat.',
     hero: {
       eyebrow: 'Périgueux, vallées du Périgord et Sarlat',
       title: 'Escalade en Dordogne',
-      intro: 'Entre les balades, les villages et les journées au bord de l’eau, offre-toi un moment sur le rocher. Découverte en famille ou stage de progression : organise une sortie en Dordogne avec un moniteur qui t’aide à choisir le bon format.',
+      intro: 'Entre les balades, les villages et les journées au bord de l’eau, offre-toi un moment sur le rocher. Découverte en famille ou sortie de progression : organise une sortie en Dordogne avec un moniteur qui t’aide à choisir le bon format.',
     },
     order: ['projects', 'stages', 'guides', 'map', 'areas'],
     guideTitle: 'Un moniteur pour donner une place à la grimpe dans ton séjour',
@@ -95,10 +95,10 @@ export const additionalDepartmentLandings: DepartmentLandingContent[] = [
     projects: [
       { eyebrow: 'En famille', title: 'Vivre une première aventure verticale', description: 'Raconte les envies et les âges des participants. Le moniteur peut discuter d’une découverte au rythme du groupe et préciser ce que chacun pourra essayer.', cta: 'Imaginer votre première sortie' },
       { eyebrow: 'Entre deux visites', title: 'Réserver une journée au rocher', description: 'Une sortie privée se prépare à partir de ton hébergement et du temps disponible. Partage tes dates pour construire une journée qui trouve sa place dans ton séjour.', cta: 'Organiser ta journée en Périgord' },
-      { eyebrow: 'Un séjour pour progresser', title: 'Revenir sur tes techniques en falaise', description: 'Tu veux mieux lire les voies ou travailler ton aisance en tête ? Un stage peut donner plusieurs journées à un objectif choisi selon ta pratique actuelle.', cta: 'Parler de ton projet de progression' },
+      { eyebrow: 'Un séjour pour progresser', title: 'Revenir sur tes techniques en falaise', description: 'Tu veux mieux lire les voies ou travailler ton aisance en tête ? Une sortie peut donner plusieurs journées à un objectif choisi selon ta pratique actuelle.', cta: 'Parler de ton projet de progression' },
     ],
     stagesTitle: 'Les rendez-vous de grimpe en Dordogne et à proximité',
-    stagesIntro: 'Découvre les prochaines dates des stages en Dordogne et près de ses frontières. Choisis un programme selon tes envies, ton expérience et les jours que tu veux consacrer au rocher.',
+    stagesIntro: 'Découvre les prochaines dates des sorties en Dordogne et près de ses frontières. Choisis un programme selon tes envies, ton expérience et les jours que tu veux consacrer au rocher.',
     areasTitle: 'Où préparer une sortie d’escalade en Périgord ?',
     areasIntro: 'Le département offre plusieurs points de départ et terrains de grimpe. Ton moniteur précise avec toi le secteur qui convient au groupe et à l’organisation du séjour.',
     areas: [
@@ -110,16 +110,16 @@ export const additionalDepartmentLandings: DepartmentLandingContent[] = [
     faqs: [
       { question: 'Peut-on essayer l’escalade en famille pendant un séjour en Périgord ?', answer: 'Présente ton groupe, les âges et l’expérience de chacun. Un moniteur pourra discuter d’un format découverte et d’un secteur adaptés. Le matériel, le rythme de la séance et le rendez-vous se précisent lors du premier échange.' },
       { question: 'Comment organiser une sortie depuis Sarlat ou Bergerac ?', answer: 'Indique ton hébergement, ta mobilité et les journées disponibles. Ces informations permettent au moniteur de discuter d’un secteur et d’un rendez-vous compatibles avec ton séjour. Confirme l’organisation avant de prévoir les déplacements.' },
-      { question: 'Que vérifier avant un stage de progression en Dordogne ?', answer: 'Lis les objectifs, les prérequis et les dates du programme. Partage ensuite ta pratique récente et les points que tu veux travailler. Le moniteur pourra préciser le déroulement des journées et le matériel nécessaire.' },
+      { question: 'Que vérifier avant une sortie de progression en Dordogne ?', answer: 'Lis les objectifs, les prérequis et les dates du programme. Partage ensuite ta pratique récente et les points que tu veux travailler. Le moniteur pourra préciser le déroulement des journées et le matériel nécessaire.' },
     ],
     contactTitle: 'Le prochain souvenir de tes vacances peut se vivre sur le rocher.',
-    contactIntro: 'Échange avec un moniteur pour préparer une découverte ou un stage en Dordogne.',
+    contactIntro: 'Échange avec un moniteur pour préparer une découverte ou une sortie en Dordogne.',
     relatedCodes: ['16', '33'],
   },
   {
     code: '26',
-    seoTitle: 'Escalade dans la Drôme : Diois, Saoû, stages & moniteurs',
-    seoDescription: 'Trouve ton moniteur d’escalade dans la Drôme : journées autour de Die et Saoû, projets dans les Baronnies et stages locaux pour progresser en cordée.',
+    seoTitle: 'Escalade dans la Drôme : Diois, Saoû, sorties & moniteurs',
+    seoDescription: 'Trouve ton moniteur d’escalade dans la Drôme : journées autour de Die et Saoû, projets dans les Baronnies et sorties locales pour progresser en cordée.',
     hero: {
       eyebrow: 'Die, Saoû et Buis-les-Baronnies',
       title: 'Escalade dans la Drôme',
@@ -132,9 +132,9 @@ export const additionalDepartmentLandings: DepartmentLandingContent[] = [
     projects: [
       { eyebrow: 'Une séance de découverte', title: 'Faire tes premières prises dehors', description: 'En famille, entre amis ou pour ton premier passage de la salle à la falaise, prépare une séance qui tient compte de l’expérience et du rythme de chacun.', cta: 'Préparer une découverte dans la Drôme' },
       { eyebrow: 'Une journée en paroi', title: 'Construire une sortie sur plusieurs longueurs', description: 'Une grande voie commence par un échange sur ton aisance en cordée, l’approche et la durée recherchée. Définis un projet cohérent avec ton expérience.', cta: 'Imaginer ta journée en cordée' },
-      { eyebrow: 'Des techniques à revoir', title: 'Mieux maîtriser les manips', description: 'Organisation au relais, descente ou préparation de la cordée : explique les techniques que tu veux travailler pour choisir une séance ou un stage adapté.', cta: 'Parler des techniques à apprendre' },
+      { eyebrow: 'Des techniques à revoir', title: 'Mieux maîtriser les manips', description: 'Organisation au relais, descente ou préparation de la cordée : explique les techniques que tu veux travailler pour choisir une séance ou une sortie adaptée.', cta: 'Parler des techniques à apprendre' },
     ],
-    stagesTitle: 'Les prochains stages dans la Drôme et à proximité',
+    stagesTitle: 'Les prochaines sorties dans la Drôme et à proximité',
     stagesIntro: 'Retrouve les programmes qui se déroulent dans la Drôme ou près de ses frontières. Compare les objectifs et les prérequis pour choisir tes prochaines journées de grimpe.',
     areasTitle: 'Du Diois aux Baronnies, plusieurs idées de sortie',
     areasIntro: 'Ton lieu de séjour aide à choisir le point de départ. Le type de rocher, l’approche et les techniques à travailler précisent ensuite le projet avec le moniteur.',
@@ -146,7 +146,7 @@ export const additionalDepartmentLandings: DepartmentLandingContent[] = [
     faqTitle: 'Préparer ton aventure verticale dans la Drôme',
     faqs: [
       { question: 'Comment choisir entre une sortie à Saoû et dans le Diois ?', answer: 'Commence par ton lieu de séjour, ton expérience et le format recherché. Une séance en falaise et une journée sur plusieurs longueurs ne se préparent pas de la même façon. Le moniteur t’aide à choisir un secteur cohérent.' },
-      { question: 'Peut-on travailler les techniques de grande voie avec un moniteur ?', answer: 'Explique les manips que tu pratiques déjà et celles que tu souhaites apprendre ou revoir. Le moniteur pourra discuter d’un accompagnement ciblé ou d’un stage avec des prérequis adaptés. Les exercices se choisissent selon ton expérience.' },
+      { question: 'Peut-on travailler les techniques de grande voie avec un moniteur ?', answer: 'Explique les manips que tu pratiques déjà et celles que tu souhaites apprendre ou revoir. Le moniteur pourra discuter d’un accompagnement ciblé ou d’une sortie avec des prérequis adaptés. Les exercices se choisissent selon ton expérience.' },
       { question: 'Comment organiser une première sortie près de Buis-les-Baronnies ?', answer: 'Partage les âges et l’expérience des participants, vos dates et votre lieu de séjour. Le moniteur pourra préciser le terrain, le matériel et le déroulement d’une découverte. Le rendez-vous se confirme avant de partir.' },
     ],
     contactTitle: 'De la falaise à la cordée, préparons ta prochaine étape.',
@@ -172,7 +172,7 @@ export const additionalDepartmentLandings: DepartmentLandingContent[] = [
       { eyebrow: 'Une journée en cordée', title: 'Prendre de la hauteur dans les Calanques', description: 'Pour plusieurs longueurs, raconte ton expérience en cordée et tes habitudes de marche. Le moniteur pourra discuter d’un itinéraire et d’un format à ta mesure.', cta: 'Construire ta journée en paroi' },
       { eyebrow: 'Un projet technique', title: 'Faire évoluer ta pratique dehors', description: 'Lecture des voies, progression en tête ou techniques de grande voie : une séance privée permet de choisir un objectif et de travailler selon tes besoins.', cta: 'Définir ta prochaine progression' },
     ],
-    stagesTitle: 'Les stages dans les Bouches-du-Rhône et à proximité',
+    stagesTitle: 'Les sorties dans les Bouches-du-Rhône et à proximité',
     stagesIntro: 'Découvre les programmes organisés dans le département et près de ses frontières. Choisis une date et un objectif qui correspondent à ton envie de falaise ou de cordée.',
     areasTitle: 'Marseille, Cassis ou La Ciotat : préparer ton point de départ',
     areasIntro: 'Une sortie dans les Calanques se construit avec un choix de secteur, une approche et un rendez-vous. Ton moniteur précise ces éléments selon le projet et les conditions d’accès.',
@@ -211,7 +211,7 @@ export const additionalDepartmentLandings: DepartmentLandingContent[] = [
       { eyebrow: 'Prendre de l’aisance', title: 'Travailler l’organisation de la cordée', description: 'Gestion du relais, progression et descente : un accompagnement ciblé permet de revenir sur les manips utiles à tes prochaines journées en paroi.', cta: 'Définir ton objectif en cordée' },
     ],
     stagesTitle: 'Les prochaines dates dans les Alpes-de-Haute-Provence et à proximité',
-    stagesIntro: 'Consulte les stages qui se déroulent dans le département ou près de ses frontières. Les objectifs et les prérequis permettent de choisir un programme cohérent avec tes envies de rocher.',
+    stagesIntro: 'Consulte les sorties qui se déroulent dans le département ou près de ses frontières. Les objectifs et les prérequis permettent de choisir un programme cohérent avec tes envies de rocher.',
     areasTitle: 'Du calcaire du Verdon aux grès d’Annot',
     areasIntro: 'Le choix du terrain fait partie de l’aventure : une falaise, un bloc et une grande voie demandent une préparation différente. Commence par le projet que tu souhaites vivre.',
     areas: [
@@ -232,7 +232,7 @@ export const additionalDepartmentLandings: DepartmentLandingContent[] = [
   {
     code: '64',
     seoTitle: 'Escalade dans les Pyrénées-Atlantiques : Pays Basque & Béarn',
-    seoDescription: 'Du Pays Basque aux vallées d’Aspe et d’Ossau, prépare ton escalade dans les Pyrénées-Atlantiques : moniteurs, sorties au rocher et stages locaux.',
+    seoDescription: 'Du Pays Basque aux vallées d’Aspe et d’Ossau, prépare ton escalade dans les Pyrénées-Atlantiques : moniteurs, sorties au rocher et sorties locales.',
     hero: {
       eyebrow: 'Pays Basque, Pau et vallée d’Aspe',
       title: 'Escalade dans les Pyrénées-Atlantiques',
@@ -248,19 +248,19 @@ export const additionalDepartmentLandings: DepartmentLandingContent[] = [
       { eyebrow: 'Depuis le Béarn', title: 'Consacrer une journée à la falaise', description: 'Au départ de Pau ou d’Oloron-Sainte-Marie, précise tes disponibilités et ton expérience pour discuter d’un secteur et d’un objectif sur le rocher.', cta: 'Organiser ta journée depuis le Béarn' },
       { eyebrow: 'Un projet en cordée', title: 'Prendre le temps de plusieurs longueurs', description: 'Les parois pyrénéennes te donnent envie de progresser en cordée ? Explique tes habitudes de marche et de relais pour préparer une journée cohérente.', cta: 'Imaginer ton projet de grande voie' },
     ],
-    stagesTitle: 'Les stages dans les Pyrénées-Atlantiques et à proximité',
-    stagesIntro: 'Retrouve les programmes au Pays Basque, en Béarn et près des frontières du département. Choisis tes prochaines dates selon le terrain, les objectifs et les prérequis du stage.',
+    stagesTitle: 'Les sorties dans les Pyrénées-Atlantiques et à proximité',
+    stagesIntro: 'Retrouve les programmes au Pays Basque, en Béarn et près des frontières du département. Choisis tes prochaines dates selon le terrain, les objectifs et les prérequis de la sortie.',
     areasTitle: 'De la côte basque aux vallées pyrénéennes, prépare ton départ',
     areasIntro: 'Le département réunit des terrains et des distances différents. Indique où tu loges pour choisir une journée qui correspond à ton projet et au temps disponible.',
     areas: [
       { eyebrow: 'Bayonne, Biarritz, Espelette et Itxassou', title: 'Le Mondarrain et une sortie au rocher pendant ton séjour basque', description: 'Le Mondarrain fait partie des repères d’escalade près d’Itxassou. Depuis la côte ou l’intérieur du Pays Basque, prépare une sortie avec ton point de départ, ton expérience et la place que tu souhaites donner à la marche.', tip: 'Décris ton groupe et tes envies avant de choisir un format de découverte.' },
-      { eyebrow: 'Etsaut et vallée d’Aspe', title: 'La Mâture : un projet à construire en cordée', description: 'La falaise de la Mâture est un repère de grande voie dans la vallée d’Aspe. Les techniques à travailler, la marche et la durée recherchée aident à discuter d’une sortie ou d’un stage avec le moniteur.', tip: 'Partage ton expérience au relais et tes habitudes sur plusieurs longueurs.' },
+      { eyebrow: 'Etsaut et vallée d’Aspe', title: 'La Mâture : un projet à construire en cordée', description: 'La falaise de la Mâture est un repère de grande voie dans la vallée d’Aspe. Les techniques à travailler, la marche et la durée recherchée aident à discuter d’une sortie avec le moniteur.', tip: 'Partage ton expérience au relais et tes habitudes sur plusieurs longueurs.' },
       { eyebrow: 'Pau, Oloron-Sainte-Marie et Laruns', title: 'Depuis le Béarn, choisir ta journée en vallée', description: 'Tu séjournes à Pau, près d’Oloron-Sainte-Marie ou dans la vallée d’Ossau ? Parle de ton point de départ et de ta pratique. Le moniteur précisera les secteurs où il peut t’accompagner et l’organisation du rendez-vous.', tip: 'Ton temps disponible inclut les déplacements et l’approche, en plus de la séance.' },
     ],
     faqTitle: 'Choisir ta sortie entre Pays Basque et vallées béarnaises',
     faqs: [
       { question: 'Peut-on préparer une sortie d’escalade depuis Bayonne ou Biarritz ?', answer: 'Indique ton hébergement, ta mobilité et les disponibilités du groupe. Le moniteur pourra discuter d’un terrain dans l’intérieur du Pays Basque et d’un rendez-vous adapté. Le format se choisit selon les âges et l’expérience des participants.' },
-      { question: 'Comment savoir si un stage à la Mâture correspond à mon niveau ?', answer: 'Lis les prérequis du programme, puis décris ton expérience en tête et sur plusieurs longueurs. Le moniteur pourra préciser les techniques travaillées, l’approche et l’organisation des journées. Pose tes questions avant de réserver.' },
+      { question: 'Comment savoir si une sortie à la Mâture correspond à mon niveau ?', answer: 'Lis les prérequis du programme, puis décris ton expérience en tête et sur plusieurs longueurs. Le moniteur pourra préciser les techniques travaillées, l’approche et l’organisation des journées. Pose tes questions avant de réserver.' },
       { question: 'Comment organiser une journée de grimpe depuis Pau ?', answer: 'Partage tes horaires, tes possibilités de déplacement et ton objectif. Le moniteur pourra discuter d’un secteur et d’un rendez-vous en Béarn. Une séance courte et une journée de grande voie demandent une organisation différente.' },
     ],
     contactTitle: 'Ton envie de rocher peut commencer au Pays Basque ou en Béarn.',
@@ -269,7 +269,7 @@ export const additionalDepartmentLandings: DepartmentLandingContent[] = [
   },
   {
     code: '65',
-    seoTitle: 'Escalade dans les Hautes-Pyrénées : Lourdes, vallées & stages',
+    seoTitle: 'Escalade dans les Hautes-Pyrénées : Lourdes, vallées & sorties',
     seoDescription: 'Prépare ta sortie d’escalade dans les Hautes-Pyrénées : moniteurs, projets depuis Lourdes ou Bagnères-de-Bigorre et journées au rocher pendant ton séjour.',
     hero: {
       eyebrow: 'Lourdes, Argelès-Gazost et Bagnères-de-Bigorre',
@@ -285,7 +285,7 @@ export const additionalDepartmentLandings: DepartmentLandingContent[] = [
       { eyebrow: 'Après la salle', title: 'Trouver tes repères sur le rocher', description: 'Tu pratiques en salle et tu veux essayer dehors ? Parle de tes habitudes pour préparer une séance autour des placements, de la lecture et des techniques utiles.', cta: 'Préparer ton passage à la falaise' },
       { eyebrow: 'Plusieurs longueurs', title: 'Construire une journée en cordée', description: 'Décris ton expérience en paroi, tes habitudes de marche et tes attentes pour choisir une découverte ou un projet de progression sur plusieurs longueurs.', cta: 'Discuter de ta prochaine cordée' },
     ],
-    stagesTitle: 'Les stages dans les Hautes-Pyrénées et à proximité',
+    stagesTitle: 'Les sorties dans les Hautes-Pyrénées et à proximité',
     stagesIntro: 'Consulte les programmes qui ont lieu dans le département ou près de ses frontières. Les prochaines dates peuvent devenir le point de départ de ton séjour de grimpe.',
     areasTitle: 'Lourdes, Val d’Azun ou Bigorre : partir de ton lieu de séjour',
     areasIntro: 'Une destination de vacances et un objectif de grimpe se construisent ensemble. Le choix du secteur tient compte de ton expérience, du temps disponible et des conditions de la journée.',
@@ -323,7 +323,7 @@ export const additionalDepartmentLandings: DepartmentLandingContent[] = [
       { eyebrow: 'Voir plus haut', title: 'Préparer un projet sur plusieurs longueurs', description: 'Le Quié de Sinsat ou les parois de l’Ariège te donnent envie de cordée ? Partage ton expérience et tes attentes pour discuter d’un itinéraire adapté.', cta: 'Construire ton projet en paroi' },
     ],
     stagesTitle: 'Les prochaines dates pour grimper en Ariège et à proximité',
-    stagesIntro: 'Découvre les stages dont le lieu se situe en Ariège ou près de ses frontières. Compare le terrain et les objectifs avec ta pratique avant de choisir ton prochain programme.',
+    stagesIntro: 'Découvre les sorties dont le lieu se situe en Ariège ou près de ses frontières. Compare le terrain et les objectifs avec ta pratique avant de choisir ton prochain programme.',
     areasTitle: 'Trois idées de terrain autour de la vallée de l’Ariège',
     areasIntro: 'Le calcaire et le granite donnent des sensations différentes. Ton expérience et ton lieu de séjour aident à choisir un secteur et un format avec le moniteur.',
     areas: [
@@ -344,7 +344,7 @@ export const additionalDepartmentLandings: DepartmentLandingContent[] = [
   {
     code: '31',
     seoTitle: 'Escalade en Haute-Garonne : Toulouse, Luchon & moniteurs',
-    seoDescription: 'Prépare une sortie d’escalade en Haute-Garonne : moniteurs, projets au départ de Toulouse, journées autour de Luchon et stages locaux ou frontaliers.',
+    seoDescription: 'Prépare une sortie d’escalade en Haute-Garonne : moniteurs, projets au départ de Toulouse, journées autour de Luchon et sorties locales ou frontalières.',
     hero: {
       eyebrow: 'Toulouse, Comminges et Luchonnais',
       title: 'Escalade en Haute-Garonne',
@@ -359,7 +359,7 @@ export const additionalDepartmentLandings: DepartmentLandingContent[] = [
       { eyebrow: 'Pendant un séjour à Luchon', title: 'Partager une sortie en famille ou entre amis', description: 'Explique les âges, les expériences et les envies du groupe pour préparer une séance qui s’accorde avec les autres activités de vos vacances.', cta: 'Imaginer votre sortie à Luchon' },
       { eyebrow: 'Un week-end pour progresser', title: 'Travailler un objectif précis', description: 'Lecture de voie, placements ou progression en tête : un accompagnement se construit à partir de tes difficultés et des techniques que tu veux apprendre.', cta: 'Parler de ton prochain objectif' },
     ],
-    stagesTitle: 'Les stages en Haute-Garonne et à proximité',
+    stagesTitle: 'Les sorties en Haute-Garonne et à proximité',
     stagesIntro: 'Retrouve les programmes organisés en Haute-Garonne ou près de sa frontière. Compare les dates et les objectifs pour choisir une journée ou un séjour de grimpe adapté.',
     areasTitle: 'Toulouse pour le départ, les vallées pour le projet',
     areasIntro: 'Le temps consacré aux déplacements fait partie de la préparation. Ton moniteur t’aide à choisir une séance compatible avec ton lieu de séjour, ton niveau et tes disponibilités.',
@@ -372,7 +372,7 @@ export const additionalDepartmentLandings: DepartmentLandingContent[] = [
     faqs: [
       { question: 'Comment passer de la salle à Toulouse à une sortie en falaise ?', answer: 'Parle de ta pratique actuelle, de ton expérience en tête ou en moulinette et de ce que tu veux apprendre. Le moniteur pourra préparer une journée sur un terrain adapté. Tes disponibilités et ta mobilité permettent de préciser l’organisation.' },
       { question: 'Peut-on essayer l’escalade pendant un séjour à Luchon ?', answer: 'Une séance découverte peut se discuter avec un moniteur qui intervient dans le secteur. Présente ton groupe, les âges et les dates du séjour. Le terrain, le rendez-vous et le matériel se confirment avant la sortie.' },
-      { question: 'Comment choisir entre une sortie privée et un stage en Haute-Garonne ?', answer: 'Une sortie privée se prépare autour de tes dates et de ton projet. Un stage suit un programme et des dates publiés, avec des prérequis à vérifier. Compare ces objectifs à ta pratique et échange avec le moniteur si tu hésites.' },
+      { question: 'Comment choisir entre une sortie privée et une sortie en Haute-Garonne ?', answer: 'Une sortie privée se prépare autour de tes dates et de ton projet. Une sortie suit un programme et des dates publiés, avec des prérequis à vérifier. Compare ces objectifs à ta pratique et échange avec le moniteur si tu hésites.' },
     ],
     contactTitle: 'Depuis Toulouse ou ton séjour en vallée, préparons tes prochaines prises.',
     contactIntro: 'Partage ton envie de falaise avec un moniteur qui encadre en Haute-Garonne.',

@@ -124,7 +124,7 @@ const logout = async () => {
         Salut {{ guide?.firstName || 'moniteur·ice' }} 👋
       </h1>
       <p class="mt-2 text-slate-600">
-        Prépare tes prochains stages, suis tes aventures et gère les inscriptions.
+        Prépare tes prochaines sorties, suis tes aventures et gère les inscriptions.
       </p>
       <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div class="rounded-2xl bg-slate-50 p-5 ring-1 ring-slate-200">

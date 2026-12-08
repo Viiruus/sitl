@@ -17,9 +17,7 @@ export default defineEventHandler(async (event) => {
     const aventures = await db.aventure.findMany({
       where: {
         estPublie: true,
-        sessions: {
-          some: upcomingSessionWhere,
-        },
+
       },
       select: {
         id: true,
@@ -29,6 +27,10 @@ export default defineEventHandler(async (event) => {
         sousTitre: true,
         discipline: true,
         formule: true,
+        offreType: true,
+        nombreSeances: true,
+        periodeJours: true,
+        placesMin: true,
         lieuLabel: true,
         jours: true,
         placesMax: true,
@@ -41,6 +43,7 @@ export default defineEventHandler(async (event) => {
             firstName: true,
             lastName: true,
             department: true,
+            calendarConnection: { select: { id: true } },
             guideProfile: {
               select: { profileImageUrl: true, profileImageVariants: true, baseLocation: true, gender: true },
             },
@@ -69,9 +72,7 @@ export default defineEventHandler(async (event) => {
   const aventures = await db.aventure.findMany({
     where: {
       estPublie: true,
-      sessions: {
-        some: upcomingSessionWhere,
-      },
+
     },
     include: {
       guide: {
@@ -80,6 +81,7 @@ export default defineEventHandler(async (event) => {
           firstName: true,
           lastName: true,
           department: true,
+          calendarConnection: { select: { id: true } },
           guideProfile: {
             select: { profileImageUrl: true, profileImageVariants: true, baseLocation: true, gender: true },
           },
@@ -106,6 +108,11 @@ export default defineEventHandler(async (event) => {
       sousTitre: a.sousTitre,
       discipline: a.discipline,
       formule: a.formule,
+      offreType: a.offreType,
+      nombreSeances: a.nombreSeances,
+      periodeJours: a.periodeJours,
+      placesMin: a.placesMin,
+      onDemandAvailable: Boolean(a.guide?.calendarConnection),
       lieuLabel: a.lieuLabel,
       latitude: a.latitude,
       longitude: a.longitude,
@@ -136,6 +143,7 @@ const parsePositiveInt = (value: unknown, fallback: number) => {
 
 const buildUpcomingSessionWhere = (threshold: Date) => ({
   dateDebut: { gte: threshold },
+  statut: { in: ['OUVERT', 'COMPLET'] },
 });
 
 const isStageSoldOut = (sessions: any[], placesMax?: number | null) => {
@@ -160,6 +168,11 @@ const selectHomepageAventures = (aventures: any[], limit: number) => {
         sousTitre: a.sousTitre,
         discipline: a.discipline,
         formule: a.formule,
+      offreType: a.offreType,
+      nombreSeances: a.nombreSeances,
+      periodeJours: a.periodeJours,
+      placesMin: a.placesMin,
+      onDemandAvailable: Boolean(a.guide?.calendarConnection),
         lieuLabel: a.lieuLabel,
         latitude: a.latitude,
         longitude: a.longitude,
@@ -179,7 +192,6 @@ const selectHomepageAventures = (aventures: any[], limit: number) => {
         estComplet: isStageSoldOut(a.sessions, a.placesMax),
       };
     })
-    .filter((stage) => stage.nextSessionDate)
     .sort((a, b) => {
       if (a.nextSessionDate && b.nextSessionDate) return a.nextSessionDate - b.nextSessionDate;
       if (a.nextSessionDate && !b.nextSessionDate) return -1;

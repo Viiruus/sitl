@@ -8,7 +8,7 @@ const props = withDefaults(defineProps<{
   emptyStageLabel?: string
 }>(), {
   imageSizes: '(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, 50vw',
-  emptyStageLabel: 'Prochain stage bientôt annoncé',
+  emptyStageLabel: 'Prochaine sortie bientôt annoncée',
 })
 
 const fallbackImage = '/images/escalade-grande-voie-calanques.jpg'
@@ -72,7 +72,7 @@ const nextStageDate = computed(() => {
             <path stroke-linecap="round" d="M8 3v4M16 3v4M3 10h18" />
           </svg>
           <div class="min-w-0">
-            <p class="text-[10px] font-semibold uppercase tracking-[0.25em] text-secondaryBrand-200/70">Prochain stage</p>
+            <p class="text-[10px] font-semibold uppercase tracking-[0.25em] text-secondaryBrand-200/70">Prochaine sortie</p>
             <p class="mt-1 text-sm font-semibold text-white">{{ nextStageDate }}</p>
             <p class="mt-0.5 line-clamp-1 text-xs text-brand-100/60">{{ moniteur.nextStage.titre }}</p>
           </div>

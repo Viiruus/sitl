@@ -35,6 +35,8 @@ export const exchangeCodeForTokens = async (config: GoogleOAuthConfig, code: str
     token_type: string
   }>('https://oauth2.googleapis.com/token', {
     method: 'POST',
+    timeout: 10000,
+    retry: 0,
     body,
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
   })

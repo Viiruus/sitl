@@ -64,6 +64,9 @@ export default defineNuxtConfig({
     serverAssets: [{ baseName: 'department-maps', dir: '../public/maps/departments' }],
   },
   routeRules: {
+    '/stages-escalade': { redirect: { to: '/sorties-escalade', statusCode: 301 } },
+    '/stages-escalade/**': { redirect: { to: '/sorties-escalade/**', statusCode: 301 } },
+    '/moniteurs/disponibilites': { robots: false, headers: { 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'private, no-store' } },
     '/clubs': { redirect: { to: '/moniteurs-escalade-clubs-ffme-ffcam', statusCode: 301 } },
     '/prestations-clubs-escalade': { redirect: { to: '/moniteurs-escalade-clubs-ffme-ffcam', statusCode: 301 } },
     '/prestations-clubs-escalade-ffme-ffcam': { redirect: { to: '/moniteurs-escalade-clubs-ffme-ffcam', statusCode: 301 } },
@@ -93,6 +96,9 @@ export default defineNuxtConfig({
   sitemap: {
     sources: ['/api/__sitemap__/static', '/api/__sitemap__/moniteurs', '/api/__sitemap__/stages'],
     exclude: [
+      '/stages-escalade',
+      '/stages-escalade/**',
+      '/moniteurs/disponibilites',
       '/admin/messages-whatsapp',
       '/admin/messages-whatsapp/',
       '/departements/savoie',
@@ -149,15 +155,15 @@ export default defineNuxtConfig({
   },
   site: {
     url: 'https://www.brigadedukiff.com',
-    name: 'Brigade du kiff — Stages d’escalade avec un collectif de moniteurs diplômés',
+    name: 'Brigade du kiff — Sorties escalade avec des moniteurs diplômés',
     description:
-      'Des stages d’escalade outdoor pour progresser avec des moniteurs locaux. Choisis ton terrain de jeu et pars à l’aventure.',
+      'Sorties escalade avec des moniteurs locaux. Rejoins un départ, choisis ta date ou progresse avec un forfait de plusieurs séances.',
     defaultLocale: 'fr',
     indexable: true,
   },
   app: {
     head: {
-      title: 'Stages d’escalade encadrées | Falaise, grande voie, bloc, trad, via ferrata',
+      title: 'Sorties escalade | Falaise, grande voie, bloc, trad, via ferrata',
       htmlAttrs: {
         lang: 'fr',
       },

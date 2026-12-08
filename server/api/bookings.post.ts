@@ -1,11 +1,6 @@
 // server/api/bookings.post.ts
-import { normalizePhoneNumber } from '~~/shared/utils/phone-number'
 import { prisma } from '../utils/prisma'
-import {
-  formatBookingStageDate,
-  sendClimberSubscriptionOkViaWhatsapp,
-  sendGuideNewSubscriptionViaWhatsapp,
-} from '../utils/whatsapp-booking-subscription'
+import { reserveDeparture, notifyOutingBooking } from '../utils/outing-bookings'
 import { assertClimberOnboardingComplete } from '../utils/climber-onboarding'
 
 export default defineEventHandler(async (event) => {
@@ -34,10 +29,10 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  const body = await readBody<{ sessionId?: number | string }>(event)
-  const sessionId = Number(body.sessionId)
+  const body = await readBody<{ sessionId?: number | string; participants?: number }>(event)
+  const sessionId = Number(body?.sessionId)
 
-  if (!sessionId || Number.isNaN(sessionId)) {
+  if (!Number.isInteger(sessionId) || sessionId <= 0) {
     throw createError({
       statusCode: 400,
       statusMessage: 'SessionId manquant ou invalide.',
@@ -66,172 +61,11 @@ export default defineEventHandler(async (event) => {
 
   await assertClimberOnboardingComplete(db, climber)
 
-  // Vérifier que la session existe
-  const dbSession = await db.aventureSession.findUnique({
-    where: { id: sessionId },
-    include: {
-      aventure: {
-        include: {
-          guide: {
-            select: {
-              id: true,
-              firstName: true,
-              lastName: true,
-              phoneNumber: true,
-              whatsappOptIn: true,
-            },
-          },
-        },
-      },
-    },
-  })
-
-  if (!dbSession) {
-    throw createError({
-      statusCode: 404,
-      statusMessage: 'Session introuvable.',
-    })
+  const participants = Number(body.participants ?? 1)
+  if (!Number.isInteger(participants) || participants < 1 || participants > 20) {
+    throw createError({ statusCode: 422, statusMessage: 'Nombre de participants invalide.' })
   }
-
-  if (dbSession.statut !== 'OUVERT') {
-    throw createError({
-      statusCode: 400,
-      statusMessage: "Cette date n'est pas ouverte aux réservations.",
-    })
-  }
-
-  // Vérifier si l'utilisateur est déjà inscrit
-  const existing = await db.booking.findFirst({
-    where: {
-      userId,
-      sessionId,
-      statut: {
-        not: 'ANNULEE',
-      },
-    },
-  })
-
-  if (existing) {
-    return {
-      booking: existing,
-      already: true,
-      message: 'Tu es déjà inscrit·e sur cette date.',
-    }
-  }
-
-  // Vérifier les places restantes
-  const placesRestantes =
-    dbSession.aventure.placesMax - dbSession.placesReservees
-
-  if (placesRestantes <= 0) {
-    throw createError({
-      statusCode: 409,
-      statusMessage: "Il n'y a plus de places disponibles pour cette date.",
-    })
-  }
-
-  // Créer la réservation
-  const montant =
-    dbSession.prixSpecifique ?? dbSession.aventure.prixParPersonne
-
-  const booking = await db.booking.create({
-    data: {
-      sessionId,
-      userId,
-      participants: 1,
-      montant,
-      statut: 'EN_ATTENTE',
-    },
-  })
-
-  // Incrémenter le nombre de places réservées
-  await db.aventureSession.update({
-    where: { id: sessionId },
-    data: {
-      placesReservees: {
-        increment: 1,
-      },
-    },
-  })
-
-  const stageTitle = dbSession.aventure.titre
-  const stageLocalization = dbSession.aventure.lieuLabel || 'Lieu à confirmer'
-  const stageDate = formatBookingStageDate(dbSession.dateDebut, dbSession.dateFin)
-  const stageUrlPath = dbSession.aventure.slug
-
-  const normalizedClimberPhone = normalizePhoneNumber(climber.phoneNumber || sessionAuth.user.phoneNumber || '')
-  const normalizedGuidePhone = normalizePhoneNumber(dbSession.aventure.guide?.phoneNumber || '')
-
-  const notificationJobs: Promise<void>[] = []
-
-  if (normalizedGuidePhone && normalizedClimberPhone && dbSession.aventure.guide?.whatsappOptIn) {
-    notificationJobs.push(
-      sendGuideNewSubscriptionViaWhatsapp({
-        guideId: dbSession.aventure.guide.id,
-        phoneNumber: normalizedGuidePhone,
-        stageTitle,
-        stageLocalization,
-        stageDate,
-        climberFirstName: climber.firstName,
-        climberLastName: climber.lastName,
-        climberPhoneNumber: normalizedClimberPhone,
-      }).then((result) => {
-        if (!result.ok) {
-          console.error('[whatsapp-guide-new-subscription] Non-blocking send failure', {
-            bookingId: booking.id,
-            guideId: dbSession.aventure.guide?.id,
-            phoneNumber: normalizedGuidePhone,
-            reason: result.reason,
-            statusCode: result.statusCode,
-            raw: typeof result.raw === 'string' ? result.raw : JSON.stringify(result.raw),
-          })
-        }
-      }).catch((error) => {
-        console.error('[whatsapp-guide-new-subscription] Non-blocking send exception', {
-          bookingId: booking.id,
-          guideId: dbSession.aventure.guide?.id,
-          phoneNumber: normalizedGuidePhone,
-          error,
-        })
-      }),
-    )
-  }
-
-  if (normalizedClimberPhone && climber.whatsappOptIn) {
-    notificationJobs.push(
-      sendClimberSubscriptionOkViaWhatsapp({
-        phoneNumber: normalizedClimberPhone,
-        stageTitle,
-        stageLocalization,
-        stageDate,
-        stageUrlPath,
-      }).then((result) => {
-        if (!result.ok) {
-          console.error('[whatsapp-climber-subscription-ok] Non-blocking send failure', {
-            bookingId: booking.id,
-            climberId: climber.id,
-            phoneNumber: normalizedClimberPhone,
-            reason: result.reason,
-            statusCode: result.statusCode,
-            raw: typeof result.raw === 'string' ? result.raw : JSON.stringify(result.raw),
-          })
-        }
-      }).catch((error) => {
-        console.error('[whatsapp-climber-subscription-ok] Non-blocking send exception', {
-          bookingId: booking.id,
-          climberId: climber.id,
-          phoneNumber: normalizedClimberPhone,
-          error,
-        })
-      }),
-    )
-  }
-
-  await Promise.allSettled(notificationJobs)
-
-  return {
-    booking,
-    already: false,
-    message: 'Réservation enregistrée 🎉',
-  }
+  const result = await db.$transaction(tx => reserveDeparture(tx, sessionId, userId, participants))
+  await notifyOutingBooking(result, climber)
+  return { booking: result.booking, already: result.already, message: 'Réservation enregistrée. Le moniteur prend le relais sur WhatsApp.' }
 })

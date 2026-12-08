@@ -3,7 +3,7 @@ import { requireAdmin } from '../../../utils/admin-auth'
 export default defineEventHandler(async (event) => {
   const { db } = await requireAdmin(event)
   const id = Number(event.context.params?.id)
-  if (!Number.isInteger(id) || id <= 0) throw createError({ statusCode: 400, statusMessage: 'Stage invalide' })
+  if (!Number.isInteger(id) || id <= 0) throw createError({ statusCode: 400, statusMessage: 'Sortie invalide' })
 
   const stage = await db.aventure.findUnique({
     where: { id },
@@ -14,7 +14,7 @@ export default defineEventHandler(async (event) => {
       sessions: { orderBy: { dateDebut: 'asc' }, include: { _count: { select: { reservations: true } } } },
     },
   })
-  if (!stage) throw createError({ statusCode: 404, statusMessage: 'Stage introuvable' })
+  if (!stage) throw createError({ statusCode: 404, statusMessage: 'Sortie introuvable' })
   return { stage }
 })
 

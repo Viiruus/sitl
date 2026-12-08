@@ -7,7 +7,7 @@ export default defineEventHandler(async (event) => {
   const dateDebut = new Date(body.dateDebut)
   const dateFin = new Date(body.dateFin)
   if (dateFin < dateDebut) throw createError({ statusCode: 422, statusMessage: 'La fin doit être postérieure au début.' })
-  if (!await db.aventure.findUnique({ where: { id: body.aventureId }, select: { id: true } })) throw createError({ statusCode: 404, statusMessage: 'Stage introuvable' })
+  if (!await db.aventure.findUnique({ where: { id: body.aventureId }, select: { id: true } })) throw createError({ statusCode: 404, statusMessage: 'Sortie introuvable' })
 
   const session = await db.aventureSession.create({
     data: {

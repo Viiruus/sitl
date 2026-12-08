@@ -34,7 +34,7 @@
             </p>
             <a v-if="salonPhase !== 'ended'" href="#salon-escalade" class="mt-6 inline-flex max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-2xl border border-secondaryBrand-300 bg-brand-950/75 px-4 py-3 text-sm text-secondaryBrand-300 backdrop-blur-sm transition hover:bg-brand-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondaryBrand-300 sm:rounded-full">
               <span class="font-bold">Salon de l’Escalade · 15–17 janvier 2027</span>
-              <span class="text-white">−20 % sur les stages <span aria-hidden="true">↘</span></span>
+              <span class="text-white">−20 % sur les sorties <span aria-hidden="true">↘</span></span>
             </a>
           </div>
 
@@ -90,7 +90,7 @@ useHead(() => ({
 useSeoMeta({
   title: 'Aventures d’escalade encadrées | Falaise, grande voie, bloc, terrain d\'aventure, via ferrata',
   description:
-    'Des stages d’escalade outdoor pour progresser avec des moniteurs locaux. Choisis ton terrain de jeu et pars à l’aventure.',
+    'Sorties escalade avec des moniteurs locaux. Rejoins un départ, choisis ta date ou progresse avec un forfait de plusieurs séances.',
   robots: 'index, follow, max-image-preview:large',
 })
 

@@ -33,7 +33,7 @@ const popupFor = (points: DepartmentMapPoint[]) => {
     link.href = point.url
     const type = document.createElement('span')
     type.className = 'department-map-popup__kind'
-    type.textContent = point.kind === 'guide' ? 'Camp de base du moniteur' : 'Lieu du stage'
+    type.textContent = point.kind === 'guide' ? 'Camp de base du moniteur' : 'Lieu de la sortie'
     const title = document.createElement('strong')
     title.textContent = point.title
     const place = document.createElement('span')
@@ -41,7 +41,7 @@ const popupFor = (points: DepartmentMapPoint[]) => {
     place.textContent = point.locationLabel
     const cta = document.createElement('span')
     cta.className = 'department-map-popup__cta'
-    cta.textContent = point.kind === 'guide' ? 'Voir le profil →' : 'Découvrir le stage →'
+    cta.textContent = point.kind === 'guide' ? 'Voir le profil →' : 'Découvrir la sortie →'
     link.append(type, title, place, cta)
     content.appendChild(link)
   })
@@ -83,7 +83,7 @@ const renderMarkers = () => {
         popupAnchor: [0, -40],
       }),
       title: points.map(point => point.title).join(' · '),
-      alt: points.map(point => `${point.kind === 'guide' ? 'Moniteur' : 'Stage'} : ${point.title}`).join(' · '),
+      alt: points.map(point => `${point.kind === 'guide' ? 'Moniteur' : 'Sortie'} : ${point.title}`).join(' · '),
       autoPanOnFocus: false,
     })
     marker.bindPopup(popupFor(points), { className: 'department-map-popup', minWidth: 220, maxWidth: 300, maxHeight: 280 })
@@ -153,7 +153,7 @@ onBeforeUnmount(() => {
   <div>
     <div v-if="loadError" class="flex h-[26rem] flex-col items-center justify-center gap-3 px-6 text-center text-sm leading-6 text-brand-100/80 sm:h-[32rem]" role="status">
       <p>La carte n’est pas disponible pour le moment.</p>
-      <p>Retrouve les lieux dans les profils et les stages ci-dessus.</p>
+      <p>Retrouve les lieux dans les profils et les sorties ci-dessus.</p>
     </div>
     <template v-else>
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3 sm:px-5">
@@ -168,7 +168,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <div class="relative">
-        <div ref="mapEl" class="department-map" role="region" :aria-label="`Carte de ${departmentMapConfig[departmentCode].name} : camps de base des moniteurs et lieux des stages`" />
+        <div ref="mapEl" class="department-map" role="region" :aria-label="`Carte de ${departmentMapConfig[departmentCode].name} : camps de base des moniteurs et lieux des sorties`" />
         <p v-if="!ready" class="pointer-events-none absolute inset-0 flex items-center justify-center bg-brand-950/80 px-6 text-center text-sm text-brand-100/75" role="status">Chargement de la carte…</p>
       </div>
     </template>

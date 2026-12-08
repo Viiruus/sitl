@@ -12,8 +12,8 @@ definePageMeta({
 })
 
 useSeoMeta({
-  title: 'Mes aventures',
-  description: 'Crée, publie et gère tes aventures d’escalade.',
+  title: 'Mes sorties',
+  description: 'Crée, publie et gère tes sorties d’escalade.',
   robots: 'noindex, nofollow',
 })
 
@@ -184,7 +184,7 @@ const handleDepublishAdventure = async (aventure: any) => {
     return
   }
   if (typeof window !== 'undefined') {
-    const confirmed = window.confirm('Êtes-vous sûr de vouloir dé-publier votre stage ? Il retournera à l\'état de brouillon.')
+    const confirmed = window.confirm('Êtes-vous sûr de vouloir dé-publier votre sortie ? Elle retournera à l\'état de brouillon.')
     if (!confirmed) {
       return
     }
@@ -199,7 +199,7 @@ const handleDepublishAdventure = async (aventure: any) => {
     })
     await refreshAventures?.()
   } catch (error: any) {
-    actionState.error = error?.data?.message || 'Impossible de dé-publier ce stage.'
+    actionState.error = error?.data?.message || 'Impossible de dé-publier cette sortie.'
   } finally {
     actionState.depublishing = false
   }
@@ -221,7 +221,7 @@ const handlePublishAdventure = async (aventure: any) => {
     })
     await refreshAventures?.()
   } catch (error: any) {
-    actionState.error = error?.data?.message || 'Impossible de publier ce stage.'
+    actionState.error = error?.data?.message || 'Impossible de publier cette sortie.'
   } finally {
     actionState.publishing = false
   }
@@ -234,7 +234,7 @@ const handleDeleteAdventure = async (aventure: any) => {
     return
   }
   if (typeof window !== 'undefined') {
-    const confirmed = window.confirm('Êtes-vous sûr de vouloir supprimer ce stage ?')
+    const confirmed = window.confirm('Êtes-vous sûr de vouloir supprimer cette sortie ?')
     if (!confirmed) {
       return
     }
@@ -246,7 +246,7 @@ const handleDeleteAdventure = async (aventure: any) => {
     })
     await refreshAventures?.()
   } catch (error: any) {
-    actionState.error = error?.data?.message || 'Impossible de supprimer ce stage.'
+    actionState.error = error?.data?.message || 'Impossible de supprimer cette sortie.'
   } finally {
     actionState.deleting = false
   }
@@ -260,10 +260,10 @@ const handleDeleteAdventure = async (aventure: any) => {
       <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p class="text-sm uppercase tracking-[0.3em] text-amber-700">
-            Liste des stages
+            Liste des sorties
           </p>
           <h1 class="text-3xl font-semibold">
-            Tes aventures organisées
+            Tes sorties organisées
           </h1>
         </div>
         <NuxtLink
@@ -278,7 +278,7 @@ const handleDeleteAdventure = async (aventure: any) => {
         <div v-for="n in 3" :key="n" class="h-32 animate-pulse rounded-2xl bg-slate-100" />
       </div>
       <div v-else-if="!aventures.length" class="mt-8 rounded-2xl border border-dashed border-slate-200 p-8 text-slate-600">
-        Tu n’as pas encore publié d’aventures. Ajoute-les depuis ton back-office quand tu es prêt·e.
+        Tu n’as pas encore publié de sorties. Ajoute-les depuis ton back-office quand tu es prêt·e.
       </div>
       <div v-else class="mt-8 space-y-4">
         <div
@@ -327,7 +327,7 @@ const handleDeleteAdventure = async (aventure: any) => {
                   v-if="!aventure.estPublie"
                   type="button"
                   class="inline-flex items-center justify-center rounded-full border border-amber-200 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-amber-700 transition hover:border-amber-200 disabled:cursor-not-allowed disabled:opacity-40"
-                  :disabled="!aventure.sessions.length || adventureActions[aventure.slug]?.publishing || adventureActions[aventure.slug]?.deleting || adventureActions[aventure.slug]?.depublishing"
+                  :disabled="adventureActions[aventure.slug]?.publishing || adventureActions[aventure.slug]?.deleting || adventureActions[aventure.slug]?.depublishing"
                   @click="handlePublishAdventure(aventure)"
                 >
                   Publier
@@ -336,7 +336,7 @@ const handleDeleteAdventure = async (aventure: any) => {
                   v-if="!aventure.estPublie && !aventure.sessions.length"
                   class="text-right text-[11px] text-amber-700"
                 >
-                  Ajoute une session pour publier.
+                  Sans prochain départ, connecte ton agenda dans Mes disponibilités.
                 </p>
                 <button
                   v-if="aventure.estPublie"
@@ -366,7 +366,7 @@ const handleDeleteAdventure = async (aventure: any) => {
             <div class="rounded-xl bg-white p-3">
               <p class="text-xs uppercase tracking-[0.3em] text-slate-500">Prochaine date</p>
               <p class="font-semibold">
-                {{ aventure.prochainSession ? formatPeriod(aventure.prochainSession.dateDebut, aventure.prochainSession.dateFin) : 'À programmer' }}
+                {{ aventure.prochainSession ? formatPeriod(aventure.prochainSession.dateDebut, aventure.prochainSession.dateFin) : 'À la demande' }}
               </p>
             </div>
             <div class="rounded-xl bg-white p-3">
@@ -389,7 +389,7 @@ const handleDeleteAdventure = async (aventure: any) => {
           >
             <p class="text-sm font-semibold text-amber-700">Ajouter une session</p>
             <p class="text-xs text-slate-500">
-              Cette aventure dure {{ formatDurationDays(aventure.jours) }}. La session doit couvrir exactement cette durée.
+              {{ aventure.offreType === 'FORFAIT' ? `Fixe la première séance (${formatDurationDays(aventure.jours)}). Le forfait comprend ${aventure.nombreSeances} séances sur ${aventure.periodeJours} jours ; tu organises les suivantes avec le groupe.` : `Cette sortie dure ${formatDurationDays(aventure.jours)}. Le départ couvre cette durée.` }}
             </p>
             <div class="grid gap-3 sm:grid-cols-4">
               <div class="space-y-1">
@@ -413,7 +413,7 @@ const handleDeleteAdventure = async (aventure: any) => {
                 </select>
               </div>
               <div class="space-y-1">
-                <label class="text-[11px] uppercase tracking-[0.3em] text-slate-500">Date fin</label>
+                <label class="text-[11px] uppercase tracking-[0.3em] text-slate-500">{{ aventure.offreType === 'FORFAIT' ? 'Fin de la première séance' : 'Date de fin' }}</label>
                 <input
                   :value="sessionForms[aventure.slug].dateFin"
                   type="date"

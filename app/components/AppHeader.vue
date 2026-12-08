@@ -157,7 +157,7 @@ const props = withDefaults(defineProps<{
 })
 
 const navigation = [
-  { name: 'Les stages', href: '/stages-escalade' },
+  { name: 'Les sorties escalade', href: '/sorties-escalade' },
   { name: 'La Brigade du kiff', href: '/la-brigade' },
   { name: 'Carnet vertical', href: '/articles' },
   { name: 'Manifeste', href: '/manifeste' },

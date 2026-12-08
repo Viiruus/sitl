@@ -30,7 +30,7 @@ export default defineEventHandler(async (event) => {
   if (session.user.role && session.user.role !== 'CLIMBER') {
     throw createError({
       statusCode: 403,
-      statusMessage: 'Les notifications de stages sont réservées aux comptes grimpeurs.',
+      statusMessage: 'Les notifications de sorties sont réservées aux comptes grimpeurs.',
     })
   }
 
@@ -53,7 +53,7 @@ export default defineEventHandler(async (event) => {
   if (!user || user.role !== 'CLIMBER') {
     throw createError({
       statusCode: 403,
-      statusMessage: 'Les notifications de stages sont réservées aux comptes grimpeurs.',
+      statusMessage: 'Les notifications de sorties sont réservées aux comptes grimpeurs.',
     })
   }
 

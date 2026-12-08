@@ -241,7 +241,7 @@ const outdoorServices = [
             </div>
           </div>
           <div class="mt-10 flex flex-col items-start justify-between gap-5 border-t border-white/20 pt-7 sm:flex-row sm:items-center">
-            <p class="max-w-2xl text-sm/6 text-brand-200">Sortie, week-end ou stage : le site, le format et l’effectif se définissent ensemble selon votre groupe.</p>
+            <p class="max-w-2xl text-sm/6 text-brand-200">Sortie ou week-end : le site, le format et l’effectif se définissent ensemble selon votre groupe.</p>
             <a href="#votre-projet" class="text-link shrink-0 text-secondaryBrand-300">Imaginer notre sortie <ArrowRightIcon class="size-5" aria-hidden="true" /></a>
           </div>
         </div>

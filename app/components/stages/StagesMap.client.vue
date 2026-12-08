@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ensureLeafletLoaded } from '~/utils/leaflet'
+import { outingMapScheduleLegend } from '~~/shared/constants/outing-map'
 
 type StageMapItem = {
   id: number | string
@@ -13,6 +14,7 @@ type StageMapItem = {
   locationLabel: string
   durationLabel?: string | null
   sessionLabel?: string | null
+  hasScheduledDeparture: boolean
   priceLabel?: string | null
   coverImageUrl: string
   guideName?: string | null
@@ -31,12 +33,12 @@ let leaflet: any = null
 let map: any = null
 let markersLayer: any = null
 
-const disciplineTheme: Record<string, { color: string; label: string; icon: string }> = {
-  FALAISE: { color: '#d65245', label: 'Falaise', icon: '/images/couenne-white.png' },
-  GRANDE_VOIE: { color: '#b86b2f', label: 'Grande voie', icon: '/images/grande-voie-white.png' },
-  BLOC: { color: '#4f9fcf', label: 'Bloc', icon: '/images/bloc-white.png' },
-  TRAD: { color: '#202020', label: 'Terrain d\'aventure', icon: '/images/trad-white.png' },
-  VIA_FERRATA: { color: '#6b8e23', label: 'Via ferrata', icon: '/images/via-ferrata-white.svg' },
+const disciplineTheme: Record<string, { label: string; icon: string }> = {
+  FALAISE: { label: 'Falaise', icon: '/images/couenne-white.png' },
+  GRANDE_VOIE: { label: 'Grande voie', icon: '/images/grande-voie-white.png' },
+  BLOC: { label: 'Bloc', icon: '/images/bloc-white.png' },
+  TRAD: { label: 'Terrain d\'aventure', icon: '/images/trad-white.png' },
+  VIA_FERRATA: { label: 'Via ferrata', icon: '/images/via-ferrata-white.svg' },
 }
 
 const escapeHtml = (value?: string | null) =>
@@ -50,12 +52,16 @@ const escapeHtml = (value?: string | null) =>
 const markerThemeFor = (discipline?: string | null) =>
   disciplineTheme[discipline || ''] || disciplineTheme.GRANDE_VOIE
 
-const markerIconFor = (discipline?: string | null) => {
-  const theme = markerThemeFor(discipline)
+const scheduleThemeFor = (stage: StageMapItem) =>
+  outingMapScheduleLegend[stage.hasScheduledDeparture ? 'scheduled' : 'onDemand']
+
+const markerIconFor = (stage: StageMapItem) => {
+  const theme = markerThemeFor(stage.discipline)
+  const schedule = scheduleThemeFor(stage)
   return leaflet.divIcon({
     className: 'stage-map-marker-wrapper',
     html: `
-      <div class="stage-map-marker" style="--marker-color:${theme.color}">
+      <div class="stage-map-marker" style="--marker-color:${schedule.color}">
         <img src="${theme.icon}" alt="" aria-hidden="true">
       </div>
     `,
@@ -78,7 +84,7 @@ const validStages = () =>
 const popupHtmlFor = (stage: StageMapItem) => {
   const theme = markerThemeFor(stage.discipline)
   return `
-    <a class="stage-map-popup" href="${escapeHtml(stage.url)}" aria-label="Voir le stage ${escapeHtml(stage.title)}">
+    <a class="stage-map-popup" href="${escapeHtml(stage.url)}" aria-label="Voir la sortie ${escapeHtml(stage.title)}">
       <div class="stage-map-popup__media">
         <img class="stage-map-popup__cover" src="${escapeHtml(stage.coverImageUrl)}" alt="${escapeHtml(stage.title)}">
         <div class="stage-map-popup__gradient"></div>
@@ -124,7 +130,7 @@ const popupHtmlFor = (stage: StageMapItem) => {
         </span>
         ${stage.priceLabel ? `<strong class="stage-map-popup__price">${escapeHtml(stage.priceLabel)}</strong>` : ''}
       </div>
-      <span class="stage-map-popup__cta">Découvrir le stage <span aria-hidden="true">→</span></span>
+      <span class="stage-map-popup__cta">Découvrir la sortie <span aria-hidden="true">→</span></span>
     </a>
   `
 }
@@ -146,8 +152,9 @@ const renderMarkers = async () => {
   const bounds = leaflet.latLngBounds([])
   stages.forEach((stage) => {
     const marker = leaflet.marker([stage.latitude, stage.longitude], {
-      icon: markerIconFor(stage.discipline),
-      title: stage.title,
+      icon: markerIconFor(stage),
+      title: `${stage.title} · ${scheduleThemeFor(stage).label}`,
+      alt: `${stage.title} · ${scheduleThemeFor(stage).label}`,
     })
     marker.bindPopup(popupHtmlFor(stage), {
       className: 'stage-map-card-popup',

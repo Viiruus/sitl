@@ -23,6 +23,9 @@ type AdventureData = {
   lieuLabel: string
   latitude: number | null
   longitude: number | null
+  offreType?: 'SORTIE' | 'FORFAIT'
+  nombreSeances?: number | null
+  periodeJours?: number | null
   prixParPersonne: number
   jours: number
   placesMin: number
@@ -115,13 +118,16 @@ const createProgrammeList = (
 
 const form = reactive({
   titre: '',
+  offreType: 'SORTIE',
+  nombreSeances: '',
+  periodeJours: '',
   discipline: 'FALAISE',
   lieuLabel: '',
   latitude: '',
   longitude: '',
   prixParPersonne: '',
   jours: '',
-  placesMin: '',
+  placesMin: 1,
   placesMax: '',
   sousTitre: '',
   transportLabel: '',
@@ -175,7 +181,7 @@ const selectBrigadeImage = (image: BrigadeBankImage) => {
     if (galleryUploadStates[index]) galleryUploadStates[index].error = null
   }
   imageBankTarget.value = null
-  successMessage.value = 'Image de la Brigade ajoutée à ton aventure.'
+  successMessage.value = 'Image de la Brigade ajoutée à ta sortie.'
 }
 const imageShared = (folder: string) => {
   imagesToShare.value.shift()
@@ -235,8 +241,8 @@ const googleMapsEditorLink = computed(() => {
   }
   return null
 })
-const sessionCount = computed(() => props.initialData?.sessions?.length || 0)
-const hasSessions = computed(() => sessionCount.value > 0)
+const organisation = ref('PROGRAMMEE')
+watch(organisation, value => { form.offreType = value === 'FORFAIT' ? 'FORFAIT' : 'SORTIE' })
 
 const resetListIfEmpty = (list: string[]) => {
   if (!list.length) {
@@ -250,6 +256,10 @@ watch(
     if (!value) return
     currentSlug.value = value.slug
     isPublished.value = value.estPublie
+    organisation.value = value.offreType === 'FORFAIT' ? 'FORFAIT' : value.sessions?.some(session => session.dateDebut && +new Date(session.dateDebut) > Date.now()) ? 'PROGRAMMEE' : 'DEMANDE'
+    form.offreType = value.offreType || 'SORTIE'
+    form.nombreSeances = value.nombreSeances != null ? String(value.nombreSeances) : ''
+    form.periodeJours = value.periodeJours != null ? String(value.periodeJours) : ''
     form.titre = value.titre
     form.discipline = value.discipline
     form.lieuLabel = value.lieuLabel
@@ -257,7 +267,7 @@ watch(
     form.longitude = value.longitude != null ? String(value.longitude) : ''
     form.prixParPersonne = value.prixParPersonne
     form.jours = value.jours
-    form.placesMin = value.placesMin
+    form.placesMin = Math.max(1, value.placesMin)
     form.placesMax = value.placesMax
     form.sousTitre = value.sousTitre || ''
     form.transportLabel = value.transportLabel || ''
@@ -347,7 +357,7 @@ const parseNumberField = (value: string | number) => {
 
 const validateBaseFields = () => {
   if (!form.titre.trim()) {
-    throw new Error('Ajoute un titre pour créer ton aventure.')
+    throw new Error('Ajoute un titre pour créer ta sortie.')
   }
   if (!form.lieuLabel.trim()) {
     throw new Error('Ajoute un lieu.')
@@ -378,10 +388,11 @@ const validateBaseFields = () => {
   if (placesValue == null || placesValue < 1) {
     throw new Error('Indique le nombre de places.')
   }
-  const minPlacesValue = parseNumberField(form.placesMin) ?? 0
-  if (minPlacesValue < 0) {
-    throw new Error('Le minimum de participants ne peut pas être négatif.')
+  const minPlacesValue = parseNumberField(form.placesMin) ?? 1
+  if (minPlacesValue < 1) {
+    throw new Error('Précise le nombre d’inscrits nécessaire pour confirmer le départ (au moins 1).')
   }
+  if (form.offreType === 'FORFAIT' && (Number(form.nombreSeances) < 2 || Number(form.periodeJours) < Math.ceil(daysValue))) throw new Error('Précise au moins deux séances et la période du forfait.')
   if (minPlacesValue > placesValue) {
     throw new Error('Le minimum de participants ne peut pas dépasser le nombre de places.')
   }
@@ -400,6 +411,9 @@ const ensureAdventureExists = async () => {
   const result = await $fetch('/api/guides/aventures', {
     method: 'POST',
     body: {
+      offreType: form.offreType,
+      nombreSeances: form.offreType === 'FORFAIT' ? Number(form.nombreSeances) : null,
+      periodeJours: form.offreType === 'FORFAIT' ? Number(form.periodeJours) : null,
       titre: form.titre.trim(),
       slug: slugValue,
       discipline: form.discipline,
@@ -425,6 +439,9 @@ const buildPayload = (publish: boolean) => ({
           ? normalizeVariants(coverImageVariants.value)
           : [],
       }),
+  offreType: form.offreType,
+  nombreSeances: form.offreType === 'FORFAIT' ? Number(form.nombreSeances) : null,
+  periodeJours: form.offreType === 'FORFAIT' ? Number(form.periodeJours) : null,
   titre: form.titre.trim(),
   discipline: form.discipline as AdventureData['discipline'],
   lieuLabel: form.lieuLabel.trim(),
@@ -482,7 +499,6 @@ const buildPayload = (publish: boolean) => ({
 
 const validatePublish = () => {
   const missing: string[] = []
-  if (!hasSessions.value) missing.push('Au moins une session planifiée')
   if (!form.sousTitre.trim()) missing.push('Sous-titre')
   if (!form.niveauMinimum.trim()) missing.push('Niveau minimum')
   if (!form.descriptionCourte.trim() || form.descriptionCourte.trim().length < 10) missing.push('Description courte')
@@ -622,13 +638,13 @@ const uploadGalleryImage = async (event: Event, index: number) => {
     <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <p class="text-xs uppercase tracking-[0.3em] text-amber-700">
-          {{ mode === 'create' ? 'Création d’une aventure' : 'Éditeur d’aventure' }}
+          {{ mode === 'create' ? 'Création d’une sortie' : 'Éditeur de sortie' }}
         </p>
         <h1 class="text-3xl font-semibold">
-          {{ form.titre || 'Nouvelle aventure' }}
+          {{ form.titre || 'Nouvelle sortie' }}
         </h1>
         <p class="text-sm text-slate-600">
-          Complète toutes les infos pour rendre ton stage irrésistible.
+          Complète toutes les infos pour rendre ta sortie irrésistible.
         </p>
       </div>
       <div class="flex flex-col items-start gap-3 sm:items-end">
@@ -655,7 +671,7 @@ const uploadGalleryImage = async (event: Event, index: number) => {
         v-if="hasLegacyInlineMedia"
         class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-700"
       >
-        Cette aventure contient encore des images anciennes stockées inline.
+        Cette sortie contient encore des images anciennes stockées inline.
         Elles ne sont plus renvoyées à l’enregistrement pour éviter l’erreur 413.
         Remplace-les par une URL d’image ou un nouveau téléversement.
         <span v-if="hasLegacyInlineGallery">
@@ -665,6 +681,23 @@ const uploadGalleryImage = async (event: Event, index: number) => {
 
       <section class="space-y-4 rounded-2xl bg-slate-50 p-6 ring-1 ring-slate-200">
         <h2 class="text-xl font-semibold">Informations principales</h2>
+        <section class="space-y-4 rounded-2xl border border-amber-200 bg-amber-50/50 p-5">
+          <label class="block text-sm font-semibold">Comment souhaites-tu organiser ta sortie ?
+            <select v-model="organisation" class="mt-2 block w-full rounded-xl border border-slate-300 bg-white p-3">
+              <option value="PROGRAMMEE">Je propose des dates de départ</option>
+              <option value="DEMANDE">Je propose une sortie à la demande</option>
+              <option value="FORFAIT">Je propose un forfait de plusieurs séances</option>
+            </select>
+          </label>
+          <p class="text-sm text-slate-600">Une seule fiche peut proposer des départs et d’autres dates à la demande. Sans prochain départ, elle apparaît automatiquement à la demande jusqu’à ce que tu la dépublies.</p>
+          <p v-if="organisation === 'PROGRAMMEE'" class="text-sm text-slate-600">Enregistre ta sortie puis ajoute les départs depuis Mes sorties.</p>
+          <p class="text-sm text-slate-600">Pour ouvrir de nouveaux créneaux à la demande, <NuxtLink to="/moniteurs/disponibilites" class="font-semibold text-sky-800 underline">connecte ton agenda et définis tes plages réservables</NuxtLink>.</p>
+          <div v-if="form.offreType === 'FORFAIT'" class="grid gap-4 sm:grid-cols-2">
+            <label class="text-sm font-semibold">Nombre de séances<input v-model="form.nombreSeances" type="number" min="2" max="100" required class="mt-2 block w-full rounded-xl border border-slate-300 bg-white p-3" /></label>
+            <label class="text-sm font-semibold">Période du forfait (nombre de jours à partir de la première séance)<input v-model="form.periodeJours" type="number" min="1" max="365" required class="mt-2 block w-full rounded-xl border border-slate-300 bg-white p-3" /></label>
+            <p class="text-sm text-slate-600 sm:col-span-2">Le prix couvre le forfait complet. Seule la première séance est bloquée dans l’agenda ; tu organises les suivantes avec ton groupe.</p>
+          </div>
+        </section>
         <div class="grid gap-4 md:grid-cols-2">
           <div class="space-y-2">
             <label class="text-xs uppercase tracking-[0.3em] text-slate-500">Titre</label>
@@ -701,7 +734,7 @@ const uploadGalleryImage = async (event: Event, index: number) => {
             />
           </div>
           <div class="space-y-2">
-            <label class="text-xs uppercase tracking-[0.3em] text-slate-500">Prix par personne (€)</label>
+            <label class="text-xs uppercase tracking-[0.3em] text-slate-500">{{ form.offreType === 'FORFAIT' ? 'Prix du forfait complet par personne (€)' : 'Prix par personne (€)' }}</label>
             <input
               v-model="form.prixParPersonne"
               min="0"
@@ -714,7 +747,7 @@ const uploadGalleryImage = async (event: Event, index: number) => {
 
         <div class="grid gap-4 md:grid-cols-3">
           <div class="space-y-2">
-            <label class="text-xs uppercase tracking-[0.3em] text-slate-500">Durée (jours)</label>
+            <label class="text-xs uppercase tracking-[0.3em] text-slate-500">{{ form.offreType === 'FORFAIT' ? 'Durée d’une séance (jours)' : 'Durée (jours)' }}</label>
             <input
               v-model="form.jours"
               min="0.5"
@@ -730,17 +763,17 @@ const uploadGalleryImage = async (event: Event, index: number) => {
             </p>
           </div>
           <div class="space-y-2">
-            <label class="text-xs uppercase tracking-[0.3em] text-slate-500">Participants minimum</label>
+            <label class="text-xs uppercase tracking-[0.3em] text-slate-500">Inscrits nécessaires pour confirmer le départ</label>
             <input
               v-model="form.placesMin"
-              min="0"
+              min="1"
               max="20"
               type="number"
               placeholder="Ex: 4"
               class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-slate-900 focus:border-amber-200 focus:outline-none"
             />
             <p class="text-xs text-slate-500">
-              Indique 0 si le stage peut partir sans minimum.
+              Le départ est ouvert aux réservations avant ce seuil. La suite est organisée sur WhatsApp.
             </p>
           </div>
           <div class="space-y-2">
@@ -1180,8 +1213,8 @@ const uploadGalleryImage = async (event: Event, index: number) => {
       <section class="space-y-4 rounded-2xl bg-slate-50 p-6 ring-1 ring-slate-200">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-xl font-semibold">Photos de l’aventure</h2>
-            <p class="text-sm text-slate-600">Ajoute quelques images pour illustrer le stage.</p>
+            <h2 class="text-xl font-semibold">Photos de la sortie</h2>
+            <p class="text-sm text-slate-600">Ajoute quelques images pour illustrer la sortie.</p>
           </div>
           <button
             type="button"

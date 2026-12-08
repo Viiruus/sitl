@@ -5,7 +5,7 @@ definePageMeta({
 
 useSeoMeta({
   title: 'Aventure moniteur·ice',
-  description: 'Gestion d’une aventure moniteur·ice.',
+  description: 'Gestion d’une sortie moniteur·ice.',
   robots: 'noindex, nofollow',
 })
 </script>

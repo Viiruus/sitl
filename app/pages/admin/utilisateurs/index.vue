@@ -34,7 +34,7 @@ const remove = async (user: any) => {
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-2"><p class="font-semibold text-slate-950">{{ name(user) }}</p><span class="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-700">{{ user.role === 'GUIDE' ? 'MONITEUR' : 'GRIMPEUR' }}</span><span v-if="user.isAdmin" class="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-bold text-amber-800">ADMIN</span></div>
           <p class="mt-1 truncate text-sm text-slate-600">{{ user.email }} · {{ user.phoneNumber || 'sans téléphone' }}</p>
-          <p class="mt-1 text-xs text-slate-500">{{ user.role === 'GUIDE' ? `${user._count.aventures} stage(s) · ${user.guideProfile?.baseLocation || 'camp non renseigné'}` : `${user._count.bookings} réservation(s)` }}</p>
+          <p class="mt-1 text-xs text-slate-500">{{ user.role === 'GUIDE' ? `${user._count.aventures} sortie(s) · ${user.guideProfile?.baseLocation || 'camp non renseigné'}` : `${user._count.bookings} réservation(s)` }}</p>
         </div>
         <div class="flex gap-2"><NuxtLink :to="`/admin/utilisateurs/${user.id}`" class="rounded-full border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:border-amber-500 hover:text-slate-950">Modifier</NuxtLink><button class="rounded-full border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50" :disabled="deleting === user.id" @click="remove(user)">Supprimer</button></div>
       </div>

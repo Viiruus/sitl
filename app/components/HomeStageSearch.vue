@@ -45,14 +45,14 @@ const submitSearch = async () => {
   if (selectedDiscipline.value) query.discipline = selectedDiscipline.value
   if (selectedRegion.value) query.region = selectedRegion.value
 
-  await router.push({ path: '/stages-escalade', query })
+  await router.push({ path: '/sorties-escalade', query })
 }
 </script>
 
 <template>
   <form
     class="grid overflow-hidden rounded-2xl bg-white/95 p-2 text-left shadow-2xl shadow-black/30 backdrop-blur sm:p-3 lg:grid-cols-[1fr_1fr_auto] lg:items-stretch"
-    aria-label="Rechercher un stage d’escalade"
+    aria-label="Rechercher une sortie escalade"
     @submit.prevent="submitSearch"
   >
     <label class="flex min-w-0 items-center gap-3 border-b border-gray-200 px-3 py-4 lg:border-r lg:border-b-0 lg:px-5">

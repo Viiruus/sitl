@@ -155,7 +155,7 @@ const inputClass = 'w-full rounded-xl border border-slate-300 bg-white px-3 py-2
         <label class="text-sm text-slate-700">URL photo moniteur<input v-model="form.guideProfileImageUrl" :class="inputClass" class="mt-2" /></label>
       </div>
       <label class="mt-4 block text-sm text-slate-700">Bio<textarea v-model="form.guideBio" rows="6" :class="inputClass" class="mt-2" /></label>
-      <label class="mt-4 block text-sm text-slate-700">CGV des stages<textarea v-model="form.stageTermsAndConditions" rows="8" :class="inputClass" class="mt-2 font-mono text-xs" /></label>
+      <label class="mt-4 block text-sm text-slate-700">CGV des sorties<textarea v-model="form.stageTermsAndConditions" rows="8" :class="inputClass" class="mt-2 font-mono text-xs" /></label>
       <label class="mt-4 block text-sm text-slate-700">Variantes de photo (JSON)<textarea v-model="form.profileImageVariants" rows="5" :class="inputClass" class="mt-2 font-mono text-xs" /></label>
     </section>
 

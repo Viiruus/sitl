@@ -78,25 +78,14 @@ export default defineEventHandler(async (event) => {
     },
   })
 
-  // Mettre à jour le statut
-  await db.booking.update({
-    where: { id: bookingId },
-    data: {
-      statut: 'ANNULEE',
-    },
+  const cancelled = await db.$transaction(async tx => {
+    const changed = await tx.booking.updateMany({ where: { id: bookingId, statut: { not: 'ANNULEE' } }, data: { statut: 'ANNULEE' } })
+    if (!changed.count) return false
+    const count = await tx.booking.aggregate({ where: { sessionId: booking.sessionId, statut: { not: 'ANNULEE' } }, _sum: { participants: true } })
+    await tx.aventureSession.update({ where: { id: booking.sessionId }, data: { placesReservees: count._sum.participants ?? 0 } })
+    return true
   })
-
-  // Décrémenter les places réservées (sans descendre sous zéro)
-  if (booking.session) {
-    await db.aventureSession.update({
-      where: { id: booking.sessionId },
-      data: {
-        placesReservees: {
-          decrement: Math.max(1, booking.participants || 1),
-        },
-      },
-    })
-  }
+  if (!cancelled) return { ok: true, message: 'Déjà annulée.' }
 
   const guide = booking.session?.aventure?.guide
   const normalizedGuidePhone = normalizePhoneNumber(guide?.phoneNumber || '')
@@ -140,5 +129,5 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  return { ok: true, message: 'Pré-inscription annulée.' }
+  return { ok: true, message: 'Réservation annulée.' }
 })

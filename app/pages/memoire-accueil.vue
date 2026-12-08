@@ -24,8 +24,8 @@
           <p>
             Nous sélectionnons les spots avec soin pour te faire kiffer et progresser dans les conditions les plus
             adaptées. Rejoins l’aventure en
-            <NuxtLink to="/stages-escalade" class="font-semibold text-secondaryBrand-200 underline underline-offset-4 hover:text-secondaryBrand-400">
-              t’inscrivant à un prochain stage
+            <NuxtLink to="/sorties-escalade" class="font-semibold text-secondaryBrand-200 underline underline-offset-4 hover:text-secondaryBrand-400">
+              t’inscrivant à une prochaine sortie
             </NuxtLink>
             !
           </p>
@@ -83,8 +83,8 @@
         <p class="mt-4 text-base text-gray-600">
           Pourtant, toutes ces spécificités se complètent et font de toi un meilleur grimpeur ou une meilleure
           grimpeuse. Alors profite de l’expérience de nos moniteur.ices en
-          <NuxtLink to="/stages-escalade" class="font-semibold text-brand-700 underline underline-offset-4 hover:text-brand-900">
-            rejoignant un prochain stage
+          <NuxtLink to="/sorties-escalade" class="font-semibold text-brand-700 underline underline-offset-4 hover:text-brand-900">
+            rejoignant une prochaine sortie
           </NuxtLink>
           !
         </p>
@@ -187,39 +187,39 @@ const activities = [
     title: 'Falaise',
     description:
       'Escalade d’une longueur aussi appelée “couenne” ou “escalade de difficulté” qui vise à gravir une paroi de 10m à 50m en s’assurant à l’aide de dégaines sur des points fixes.',
-    cta: 'Les stages falaise',
-    href: '/stages-escalade?discipline=FALAISE',
+    cta: 'Les sorties falaise',
+    href: '/sorties-escalade?discipline=FALAISE',
     picto: '/images/couenne.png',
   },
   {
     title: 'Grande voie',
     description:
       'Enchaîne plusieurs longueurs (jusqu’à plusieurs centaines de mètres) encordé·e à 2 ou 3 personnes avec matériel et techniques spécifiques : relais, rappels, assurage…',
-    cta: 'Les stages grande voie',
+    cta: 'Les sorties grande voie',
     href: '/disciplines/grande-voie',
     picto: '/images/grande-voie.png',
   },
   {
     title: 'Via ferrata',
     description: 'Progression équipée sur falaises avec barreaux, câbles et ponts. Un mix entre rando verticale et sensations en paroi.',
-    cta: 'Les stages via ferrata',
-    href: '/stages-escalade?discipline=VIA_FERRATA',
+    cta: 'Les sorties via ferrata',
+    href: '/sorties-escalade?discipline=VIA_FERRATA',
     picto: '/images/via-ferrata.svg',
   },
   {
     title: 'Terrain d\'aventure',
     description:
       'Dans l\'escalade en terrain d\'aventure, tu places toi-même tes protections dans les faiblesses du rocher à l’aide de coinceurs, friends, pitons ou sangles.',
-    cta: 'Les stages en terrain d\'aventure',
-    href: '/stages-escalade?discipline=TERRAIN_AVENTURE',
+    cta: 'Les sorties en terrain d\'aventure',
+    href: '/sorties-escalade?discipline=TERRAIN_AVENTURE',
     picto: '/images/trad.png',
   },
   {
     title: 'Bloc',
     description:
       'Sans corde et sur des blocs de moins de 5m, avec parade et crashpads pour amortir les chutes. Parfait pour travailler la gestuelle et la puissance.',
-    cta: 'Les stages bloc',
-    href: '/stages-escalade?discipline=BLOC',
+    cta: 'Les sorties bloc',
+    href: '/sorties-escalade?discipline=BLOC',
     picto: '/images/bloc.png',
   },
 ]

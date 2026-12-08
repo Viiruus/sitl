@@ -51,9 +51,9 @@ const GUIDE_STAGE_TERMS_GLOBAL_VARIABLE_SET = new Set<string>(GUIDE_STAGE_TERMS_
 
 export const GUIDE_STAGE_TERMS_TEMPLATE = `1. Objet
 
-Les présentes conditions générales de vente ("CGV") régissent les ventes de stages, sorties, cours ou prestations d’encadrement sportif proposées par [MONITEUR_NOM], [MONITEUR_STATUT], immatriculé(e) sous le numéro [MONITEUR_SIREN].
+Les présentes conditions générales de vente ("CGV") régissent les ventes de sorties, cours ou prestations d’encadrement sportif proposées par [MONITEUR_NOM], [MONITEUR_STATUT], immatriculé(e) sous le numéro [MONITEUR_SIREN].
 
-Elles s’appliquent à toute réservation d’un stage intitulé [NOM_DU_STAGE] effectuée par un client particulier via le site Brigade du Kiff ou par tout autre canal de réservation indiqué par le moniteur.
+Elles s’appliquent à toute réservation d’une sortie intitulée [NOM_DU_STAGE] effectuée par un client particulier via le site Brigade du Kiff ou par tout autre canal de réservation indiqué par le moniteur.
 
 2. Identification du prestataire
 
@@ -67,7 +67,7 @@ Carte professionnelle éducateur sportif : [CARTE_PRO_EDUCATEUR]
 
 3. Description de la prestation
 
-Le stage [NOM_DU_STAGE] consiste en : [DESCRIPTION_STAGE].
+La sortie [NOM_DU_STAGE] consiste en : [DESCRIPTION_STAGE].
 
 Discipline : [DISCIPLINE]
 Public concerné : [PUBLIC_CONCERNE]
@@ -109,11 +109,11 @@ La commande emporte obligation de paiement. Une confirmation de réservation est
 Le client déclare :
 
 - que les informations communiquées lors de la réservation sont exactes ;
-- qu’il remplit les conditions d’âge, de niveau et de prérequis indiqués pour le stage ;
+- qu’il remplit les conditions d’âge, de niveau et de prérequis indiqués pour la sortie ;
 - qu’il ne présente pas, à sa connaissance, de contre-indication à la pratique de l’activité concernée ;
 - qu’il s’engage à respecter les consignes de sécurité données par le moniteur avant et pendant la prestation.
 
-Le moniteur se réserve la possibilité de refuser ou d’interrompre la participation d’une personne dont le niveau, l’équipement, l’état de santé apparent ou le comportement compromettrait sa sécurité, celle du groupe ou le bon déroulement du stage. Dans ce cas, [REGLE_REFUS_PARTICIPATION_ET_REMBOURSEMENT].
+Le moniteur se réserve la possibilité de refuser ou d’interrompre la participation d’une personne dont le niveau, l’équipement, l’état de santé apparent ou le comportement compromettrait sa sécurité, celle du groupe ou le bon déroulement de la sortie. Dans ce cas, [REGLE_REFUS_PARTICIPATION_ET_REMBOURSEMENT].
 
 7. Matériel
 
@@ -125,22 +125,22 @@ Le client s’engage à utiliser le matériel conformément aux consignes donné
 
 8. Droit de rétractation
 
-Conformément au Code de la consommation, le client ne bénéficie pas du droit de rétractation pour les prestations d’activités de loisirs devant être fournies à une date ou à une période déterminée. Le stage [NOM_DU_STAGE] ayant lieu [DATES], toute réservation est donc ferme selon les conditions d’annulation prévues à l’article 9.
+Conformément au Code de la consommation, le client ne bénéficie pas du droit de rétractation pour les prestations d’activités de loisirs devant être fournies à une date ou à une période déterminée. La sortie [NOM_DU_STAGE] ayant lieu [DATES], toute réservation est donc ferme selon les conditions d’annulation prévues à l’article 9.
 
 9. Annulation, report, absence
 9.1 Annulation par le client
 
 En cas d’annulation par le client :
 
-- plus de [DELAI_ANNULATION_CLIENT_1] avant le début du stage : [REMBOURSEMENT_CLIENT_1] ;
-- entre [DELAI_ANNULATION_CLIENT_2] et le début du stage : [REMBOURSEMENT_CLIENT_2] ;
+- plus de [DELAI_ANNULATION_CLIENT_1] avant le début de la sortie : [REMBOURSEMENT_CLIENT_1] ;
+- entre [DELAI_ANNULATION_CLIENT_2] et le début de la sortie : [REMBOURSEMENT_CLIENT_2] ;
 - en cas d’absence non signalée ("no-show") : [REGLE_NO_SHOW].
 
-Le remplacement du participant par une autre personne remplissant les prérequis du stage est possible avec l’accord préalable du moniteur.
+Le remplacement du participant par une autre personne remplissant les prérequis de la sortie est possible avec l’accord préalable du moniteur.
 
 9.2 Annulation ou report par le moniteur
 
-Le moniteur peut annuler ou reporter le stage en cas :
+Le moniteur peut annuler ou reporter la sortie en cas :
 
 - d’intempéries ou conditions de sécurité défavorables ;
 - d’effectif insuffisant ;
@@ -150,9 +150,9 @@ Le moniteur peut annuler ou reporter le stage en cas :
 En cas d’annulation du fait du moniteur, le client se verra proposer, selon le cas :
 [REMBOURSEMENT_OU_REPORT_MONITEUR].
 
-9.3 Interruption en cours de stage
+9.3 Interruption en cours de sortie
 
-En cas d’interruption du stage pour motif de sécurité, cas de force majeure, décision d’une autorité compétente ou comportement dangereux d’un participant, [REGLE_INTERRUPTION].
+En cas d’interruption de la sortie pour motif de sécurité, cas de force majeure, décision d’une autorité compétente ou comportement dangereux d’un participant, [REGLE_INTERRUPTION].
 
 10. Retard - ponctualité
 
@@ -187,7 +187,7 @@ Il est recommandé au client de vérifier qu’il dispose d’une assurance resp
 Les données personnelles collectées dans le cadre de la réservation sont utilisées pour :
 
 - la gestion des inscriptions,
-- l’organisation et l’exécution du stage,
+- l’organisation et l’exécution de la sortie,
 - la communication avec les participants,
 - la gestion comptable et administrative.
 

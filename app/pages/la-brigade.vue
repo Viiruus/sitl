@@ -57,7 +57,7 @@
           </ul>
           <div class="mt-16 flex justify-center">
             <NuxtLink
-              to="/stages-escalade"
+              to="/sorties-escalade"
               class="inline-flex items-center justify-center gap-2 rounded-full bg-secondaryBrand-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-secondaryBrand-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondaryBrand-400"
             >
               Voir les aventures de la brigade
@@ -68,7 +68,7 @@
       </div>
       <section class="mt-24 border-t border-white/10 pt-10" aria-labelledby="grimper-localement-title">
         <h2 id="grimper-localement-title" class="text-2xl font-semibold text-white sm:text-3xl">Grimper près de chez toi</h2>
-        <p class="mt-4 max-w-2xl text-base leading-7 text-brand-100/80">Retrouve les moniteurs, les stages et les lieux de grimpe par département.</p>
+        <p class="mt-4 max-w-2xl text-base leading-7 text-brand-100/80">Retrouve les moniteurs, les sorties et les lieux de grimpe par département.</p>
         <nav class="mt-6" aria-label="Escalade par département">
           <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <li v-for="department in departmentLinks" :key="department.slug">
@@ -115,10 +115,10 @@ useHead(() => ({
 useSeoMeta({
   title: 'Brigade du kiff | Collectif de moniteurs diplômés',
   description:
-    'Un collectif de moniteurs d’escalade passionnés qui propose des stages et aventures outdoor partout en France.',
+    'Un collectif de moniteurs d’escalade passionnés qui propose des sorties et aventures outdoor partout en France.',
   ogTitle: 'Brigade du kiff | Collectif de moniteurs diplômés',
   ogDescription:
-    'Un collectif de moniteurs d’escalade passionnés qui propose des stages et aventures outdoor partout en France.',
+    'Un collectif de moniteurs d’escalade passionnés qui propose des sorties et aventures outdoor partout en France.',
   ogUrl: canonicalUrl.value,
   robots: 'index, follow, max-image-preview:large',
 })

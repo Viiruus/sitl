@@ -20,7 +20,7 @@ export default defineEventHandler(async (event) => {
 
   const aventure = await db.aventure.findFirst({
     where: { slug, guideId },
-    select: { id: true, titre: true, slug: true, jours: true },
+    select: { id: true, titre: true, slug: true, jours: true, placesMin: true, offreType: true, nombreSeances: true, periodeJours: true },
   })
 
   if (!aventure) {
@@ -35,7 +35,7 @@ export default defineEventHandler(async (event) => {
       // join sessions even if no bookings: we still fetch sessions separately
     },
     include: {
-      session: true,
+      session: { select: { id: true, dateDebut: true, dateFin: true } },
       user: {
         select: { id: true, firstName: true, lastName: true, email: true, phoneNumber: true, whatsappOptIn: true },
       },

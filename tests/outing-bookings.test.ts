@@ -1,0 +1,493 @@
+import assert from 'node:assert/strict'
+import { after, before, beforeEach, test } from 'node:test'
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import Database from 'better-sqlite3'
+import { availabilitySchema, defaultAvailability, generateOutingSlots, zonedDateTime, overlaps, departureProgress, addLocalDays, localDate } from '../shared/utils/outing-availability'
+import { outingCalendarMonthRange } from '../shared/utils/outing-calendar'
+import { getAssociationMembershipOffer } from '../shared/constants/association-membership'
+
+// SQLite jetable et Google simulé. Aucun message, événement ou changement sur le site réel.
+const directory = mkdtempSync(join(tmpdir(), 'bdk-outings-'))
+const originalFetch = globalThis.fetch
+let db: any, calendar: any, booking: any, onDemand: any, cancel: any, remove: any, availability: any, catalog: any, guideProfile: any, saveDeparture: any, schedule: any
+let currentUser: any
+let requests: { path: string; method: string; body: any }[]
+let externalBusy: any[] = [], eventFails = false, googleFails = false
+let day: string, start: string, end: string
+const settings = { ...defaultAvailability, minNoticeHours: 24, horizonDays: 180, windows: Array.from({ length: 7 }, (_, i) => ({ weekday: i + 1, start: '08:00', end: '18:00' })) }
+const event = (payload: any = {}, slug = 'falaise', params: any = {}) => ({ payload, context: { params: { slug, ...params } }, query: {} })
+const status = (code: number) => (error: any) => error.statusCode === code
+before(async () => {
+  for (const key of ['VERCEL', 'VERCEL_ENV', 'TURSO_DATABASE_URL', 'TURSO_AUTH_TOKEN', 'LIBSQL_URL', 'LIBSQL_AUTH_TOKEN']) delete process.env[key]
+  process.env.DATABASE_URL = `file:${join(directory, 'test.db')}`
+  process.env.NUXT_SESSION_PASSWORD = 'isolated-calendar-test-key-32-characters'
+  const sqlite = new Database(join(directory, 'test.db'))
+  const root = new URL('../prisma/migrations/', import.meta.url)
+  for (const name of readdirSync(root).sort()) if (name !== 'migration_lock.toml') sqlite.exec(readFileSync(new URL(`${name}/migration.sql`, root), 'utf8'))
+  sqlite.close()
+  Object.assign(globalThis, {
+    defineEventHandler: (handler: any) => handler,
+    getUserSession: async (event: any) => (event?.authUser || currentUser) ? { user: event?.authUser || currentUser } : null,
+    readBody: async (event: any) => event.payload,
+    setHeader: () => {}, getQuery: (event: any) => event.query || {},
+    useRuntimeConfig: () => ({ public: { publicUrl: 'http://localhost:3000' } }),
+    createError: (options: any) => Object.assign(new Error(options.statusMessage), options),
+  })
+  db = await (await import('../server/utils/prisma')).prisma()
+  calendar = await import('../server/utils/guide-calendar')
+  booking = (await import('../server/api/bookings.post')).default
+  onDemand = (await import('../server/api/aventures/[slug]/book-on-demand.post')).default
+  availability = (await import('../server/api/aventures/[slug]/availability.get')).default
+  cancel = (await import('../server/api/bookings/[id].delete')).default
+  remove = (await import('../server/api/guides/aventures/[slug]/sessions/[sessionId].delete')).default
+  catalog = (await import('../server/api/aventures.get')).default
+  guideProfile = (await import('../server/api/moniteurs/[slug].get')).default
+  saveDeparture = (await import('../server/utils/guide-departures')).saveGuideDeparture
+  schedule = (await import('../server/utils/outing-offer')).assertOutingSchedule
+  await db.user.createMany({ data: [
+    { id: 1, email: 'guide@example.test', role: 'GUIDE', firstName: 'Alex', lastName: 'Guide', onboarded: true },
+    ...[2, 3, 4].map(id => ({ id, email: `climber${id}@example.test`, role: 'CLIMBER', firstName: 'Sam', lastName: `Client${id}`, onboarded: true })),
+  ] })
+  await db.associationMembership.createMany({ data: [2,3,4].map(userId => ({ userId, membershipYear: getAssociationMembershipOffer().year, amountCents: 0, roleSnapshot: 'CLIMBER' })) })
+})
+beforeEach(async () => {
+  await db.booking.deleteMany(); await db.aventureSession.deleteMany(); await db.aventure.deleteMany(); await db.guideCalendarConnection.deleteMany()
+  requests = []; externalBusy = []; eventFails = false; googleFails = false
+  day = addLocalDays(new Date().toISOString().slice(0, 10), 10)
+  start = zonedDateTime(day, '08:00', 'Europe/Paris')!.toISOString()
+  end = zonedDateTime(day, '18:00', 'Europe/Paris')!.toISOString()
+  currentUser = { id: 2, role: 'CLIMBER', onboarded: true }
+  await db.aventure.create({ data: { id: 1, slug: 'falaise', titre: 'Sortie falaise', guideId: 1, discipline: 'FALAISE', lieuLabel: 'Presles', jours: 1, placesMin: 2, placesMax: 2, prixParPersonne: 100, estPublie: true } })
+  await db.guideCalendarConnection.create({ data: { guideId: 1, refreshToken: calendar.encryptCalendarToken('private-refresh'), accessToken: calendar.encryptCalendarToken('private-access'), accessTokenExpiresAt: new Date(Date.now() + 3600000), busyCalendarIds: ['primary'], availability: settings } })
+  globalThis.fetch = async (url, input) => {
+    const path = String(url); const method = input?.method || 'GET'
+    const body = input?.body ? JSON.parse(String(input.body)) : undefined
+    requests.push({ path, method, body })
+    assert.ok(path.startsWith('https://www.googleapis.com/calendar/v3/'), 'aucun appel hors Google simulé')
+    if (googleFails || (eventFails && method === 'POST' && path.includes('/events'))) return new Response('{}', { status: 503 })
+    if (path.endsWith('/freeBusy')) return Response.json({ calendars: Object.fromEntries(body.items.map((item: any) => [item.id, { busy: externalBusy }])) })
+    if (path.includes('/events') && method === 'GET') return Response.json({ items: [] })
+    if (method === 'DELETE') return new Response(null, { status: 204 })
+    return Response.json({ id: body?.id || 'mock-event' })
+  }
+})
+after(async () => { globalThis.fetch = originalFetch; await db?.$disconnect(); rmSync(directory, { recursive: true, force: true }) })
+
+test('profil public : sorties sans date et tous les départs publics, sans données privées de l’agenda', async () => {
+  await db.aventure.update({ where: { id: 1 }, data: { offreType: 'FORFAIT', nombreSeances: 5, periodeJours: 90 } })
+  await db.aventure.create({ data: { slug: 'sans-date', titre: 'Sortie sans date', guideId: 1, discipline: 'TRAD', lieuLabel: 'Presles', jours: 2, placesMax: 4, prixParPersonne: 300, estPublie: true } })
+  await db.aventure.create({ data: { slug: 'non-publiee', titre: 'Privée', guideId: 1, discipline: 'TRAD', lieuLabel: 'Presles', jours: 2, placesMax: 4, prixParPersonne: 300, estPublie: false } })
+  const sessionData = { aventureId: 1, dateDebut: start, dateFin: end, placesTotales: 2 }
+  const first = await db.aventureSession.create({ data: { ...sessionData, statut: 'OUVERT', placesReservees: 1, prixSpecifique: 120 } })
+  const second = await db.aventureSession.create({ data: { ...sessionData, dateDebut: new Date(+new Date(start) + 86400000), dateFin: new Date(+new Date(end) + 86400000), statut: 'COMPLET', placesReservees: 2 } })
+  await db.aventureSession.createMany({ data: [
+    { ...sessionData, statut: 'BROUILLON' },
+    { ...sessionData, statut: 'ANNULE' },
+    { ...sessionData, statut: 'OUVERT', dateDebut: new Date(Date.now() - 86400000), dateFin: new Date(Date.now() - 3600000) },
+  ] })
+  const result = await guideProfile(event({}, 'alex-guide'))
+  assert.equal(result.aventures.length, 2)
+  const outing = result.aventures.find((outing: any) => outing.slug === 'falaise')
+  assert.deepEqual(outing.sessions.map((session: any) => session.id), [first.id, second.id])
+  assert.equal(outing.sessions[0].prixSpecifique, 120)
+  assert.equal(outing.sessions[0].placesReservees, 1)
+  assert.equal(outing.nextSession.dateDebut.toISOString(), start)
+  assert.equal(outing.offreType, 'FORFAIT')
+  assert.equal(outing.nombreSeances, 5)
+  assert.equal(outing.periodeJours, 90)
+  assert.equal(outing.placesMin, 2)
+  assert.equal(outing.onDemandAvailable, true)
+  const undated = result.aventures.find((outing: any) => outing.slug === 'sans-date')
+  assert.equal(undated.onDemandAvailable, true)
+  assert.deepEqual(undated.sessions, [])
+  assert.equal(result.moniteur.stats.sessionsPlanifiees, 2)
+  assert.equal(/refreshToken|accessToken|busyCalendarIds|availability/.test(JSON.stringify(result)), false)
+  assert.equal(requests.length, 0)
+})
+
+test('profil public : les départs restent visibles sans plages réservables ou sans connexion Google', async () => {
+  const departure = await db.aventureSession.create({ data: { aventureId: 1, dateDebut: start, dateFin: end, placesTotales: 2, statut: 'OUVERT' } })
+  await db.guideCalendarConnection.update({ where: { guideId: 1 }, data: { availability: { ...settings, windows: [] } } })
+  let result = await guideProfile(event({}, '1'))
+  assert.equal(result.aventures[0].onDemandAvailable, false)
+  assert.equal(result.aventures[0].sessions[0].id, departure.id)
+  await db.guideCalendarConnection.deleteMany()
+  result = await guideProfile(event({}, '1'))
+  assert.equal(result.aventures[0].onDemandAvailable, false)
+  assert.equal(result.aventures[0].sessions[0].id, departure.id)
+})
+
+test('plages explicites, saison, préavis et changement d’heure', () => {
+  assert.deepEqual(generateOutingSlots(defaultAvailability, 1, day, day), [])
+  assert.equal(availabilitySchema.safeParse({ ...settings, windows: [{ weekday: 1, start: '18:00', end: '08:00' }] }).success, false)
+  assert.equal(availabilitySchema.safeParse({ ...settings, windows: [{ weekday: 1, start: '08:00', end: '18:00', from: '2027-02-31' }] }).success, false)
+  assert.equal(availabilitySchema.parse({ ...settings, windows: [{ weekday: 1, start: '08:00', end: '18:00', from: '' }] }).windows[0].from, null)
+  assert.equal(zonedDateTime('2027-03-28', '02:30', 'Europe/Paris'), null)
+  assert.equal(zonedDateTime('2027-03-28', '08:00', 'Europe/Paris')?.toISOString(), '2027-03-28T06:00:00.000Z')
+  assert.equal(generateOutingSlots(settings, 0.5, day, day).length, 2)
+  assert.equal(generateOutingSlots({ ...settings, minNoticeHours: 24 * 11 }, 1, day, day).length, 0)
+  assert.equal(generateOutingSlots({ ...settings, windows: settings.windows.map(window => ({ ...window, until: addLocalDays(day, -1) })) }, 1, day, day).length, 0)
+  assert.equal(overlaps(start, end, end, new Date(+new Date(end) + 3600000)), false)
+  assert.equal(departureProgress(1, 3), 'Encore 2 inscrits pour confirmer le départ')
+})
+
+test('un créneau ouvre immédiatement un départ public, seconde inscription et autre date possibles', async () => {
+  const result = await onDemand(event({ start }))
+  assert.equal(result.booking.statut, 'CONFIRMEE'); assert.equal(result.booking.montant, 100)
+  const session = await db.aventureSession.findUnique({ where: { id: result.sessionId } })
+  assert.equal(session.creeALaDemande, true); assert.equal(session.placesReservees, 1); assert.equal(session.statut, 'OUVERT')
+  const inserted = requests.find(request => request.method === 'POST' && request.path.includes('/events'))!
+  assert.match(inserted.body.id, /^[0-9a-v]{5,1024}$/)
+  assert.equal(inserted.body.start.dateTime, start); assert.equal(inserted.body.visibility, 'private')
+  assert.equal(JSON.stringify(inserted.body).includes('climber2'), false)
+  const publicResult = await catalog(event())
+  assert.equal(publicResult.aventures[0].nextSession.id, result.sessionId)
+  currentUser.id = 3
+  const joined = await onDemand(event({ start }))
+  assert.equal(joined.sessionId, result.sessionId)
+  assert.equal(requests.filter(request => request.method === 'POST' && request.path.includes('/events')).length, 1)
+  currentUser.id = 4
+  await assert.rejects(() => onDemand(event({ start })), status(409))
+  assert.equal((await db.aventureSession.findUnique({ where: { id: result.sessionId } })).placesReservees, 2)
+  const slots = await calendar.availableOutingSlots({ guideId: 1, jours: 1 }, day, addLocalDays(day, 1))
+  assert.equal(slots.some((slot: any) => slot.start === start), false)
+  assert.equal(slots.length, 1)
+})
+
+test('double clic idempotent et réservation programmée sans validation du moniteur', async () => {
+  const first = await onDemand(event({ start }))
+  assert.equal((await onDemand(event({ start }))).already, true)
+  assert.equal((await booking(event({ sessionId: first.sessionId }))).already, true)
+  assert.equal(await db.booking.count(), 1)
+  currentUser.id = 3
+  const second = await booking(event({ sessionId: first.sessionId }))
+  assert.equal(second.booking.statut, 'CONFIRMEE')
+  currentUser.id = 4
+  await assert.rejects(() => booking(event({ sessionId: first.sessionId })), status(409))
+})
+
+test('concurrence sur une place : aucune sur-réservation', async () => {
+  await db.aventure.update({ where: { id: 1 }, data: { placesMax: 1, placesMin: 1 } })
+  const departure = await db.aventureSession.create({ data: { aventureId: 1, dateDebut: start, dateFin: end, placesTotales: 1, statut: 'OUVERT' } })
+  const { reserveDeparture } = await import('../server/utils/outing-bookings')
+  const attempts = await Promise.allSettled([2,3].map(id => db.$transaction((tx: any) => reserveDeparture(tx, departure.id, id))))
+  assert.equal(attempts.filter(result => result.status === 'fulfilled').length, 1)
+  assert.equal(await db.booking.count({ where: { sessionId: departure.id } }), 1)
+  assert.equal((await db.aventureSession.findUnique({ where: { id: departure.id } })).placesReservees, 1)
+})
+
+test('agenda occupé ou indisponible : refus sans créer de départ', async () => {
+  externalBusy = [{ start, end }]
+  await assert.rejects(() => onDemand(event({ start })), status(409))
+  externalBusy = []; googleFails = true
+  await assert.rejects(() => onDemand(event({ start })), status(503))
+  assert.equal(await db.aventureSession.count(), 0); assert.equal(await db.booking.count(), 0)
+})
+
+test('seuls les agendas cochés bloquent les disponibilités ; l’agenda de destination reste utilisé pour écrire les départs', async () => {
+  await db.aventure.update({ where: { id: 1 }, data: { jours: 2 } })
+  await db.guideCalendarConnection.update({ where: { guideId: 1 }, data: { calendarId: 'personal', busyCalendarIds: ['work'] } })
+  const original = globalThis.fetch
+  const queried: string[][] = []
+  globalThis.fetch = async (url, input) => {
+    if (!String(url).endsWith('/freeBusy')) return original(url, input)
+    const body = JSON.parse(String(input?.body))
+    queried.push(body.items.map((item: any) => item.id))
+    return Response.json({ calendars: Object.fromEntries(body.items.map((item: any) => [item.id, { busy: item.id === 'personal' ? [{ start, end }] : [] }])) })
+  }
+  const query = { ...event(), query: { from: day, to: day } }
+  assert.equal((await availability(query)).slots[0]?.start, start)
+  assert.deepEqual(queried[0], ['work'])
+
+  // Le moniteur peut inclure son agenda personnel en le cochant explicitement.
+  await db.guideCalendarConnection.update({ where: { guideId: 1 }, data: { busyCalendarIds: ['work', 'personal'] } })
+  assert.deepEqual((await availability(query)).slots, [])
+  await assert.rejects(() => onDemand(event({ start })), status(409))
+  assert.equal(await db.aventureSession.count(), 0)
+
+  await db.guideCalendarConnection.update({ where: { guideId: 1 }, data: { busyCalendarIds: ['work'] } })
+  const result = await onDemand(event({ start }))
+  assert.ok(result.sessionId)
+  assert.equal(requests.some(request => request.method === 'POST' && request.path.includes('/calendars/personal/events')), true)
+  // Le lendemain chevauche encore le départ de deux jours, même sans consulter son agenda Google.
+  const nextDay = addLocalDays(day, 1)
+  assert.deepEqual(await calendar.availableOutingSlots({ guideId: 1, jours: 2 }, nextDay, nextDay), [])
+})
+
+test('sans agenda sélectionné, le calcul échoue sans consulter un agenda non choisi', async () => {
+  await db.guideCalendarConnection.update({ where: { guideId: 1 }, data: { busyCalendarIds: [] } })
+  await assert.rejects(() => calendar.availableOutingSlots({ guideId: 1, jours: 1 }, day, day), status(503))
+  assert.equal(requests.length, 0)
+})
+
+test('échec de création Google : transaction annulée et tentative de nettoyage', async () => {
+  eventFails = true
+  await assert.rejects(() => onDemand(event({ start })), status(503))
+  assert.equal(await db.aventureSession.count(), 0); assert.equal(await db.booking.count(), 0)
+  assert.equal(requests.some(request => request.method === 'DELETE'), true)
+})
+
+test('forfait : prix global, période définie, seule la première séance bloque l’agenda', async () => {
+  await db.aventure.update({ where: { id: 1 }, data: { offreType: 'FORFAIT', nombreSeances: 5, periodeJours: 90, prixParPersonne: 600 } })
+  const result = await onDemand(event({ start }))
+  assert.equal(result.booking.montant, 600)
+  const departure = await db.aventureSession.findUnique({ where: { id: result.sessionId } })
+  assert.equal(departure.premiereSeanceFin.toISOString(), end)
+  assert.equal(+departure.dateFin - +departure.dateDebut, 89 * 86400000)
+  assert.equal(requests.find(request => request.path.includes('/events') && request.method === 'POST')!.body.end.dateTime, end)
+  assert.equal((await calendar.availableOutingSlots({ guideId: 1, jours: 1 }, addLocalDays(day, 1), addLocalDays(day, 1))).length, 1)
+})
+
+test('dernière annulation conserve le départ ; suppression explicite libère Google sans dépublier', async () => {
+  const result = await onDemand(event({ start }))
+  await cancel(event({}, 'falaise', { id: String(result.booking.id) }))
+  await cancel(event({}, 'falaise', { id: String(result.booking.id) }))
+  const kept = await db.aventureSession.findUnique({ where: { id: result.sessionId } })
+  assert.equal(kept.statut, 'OUVERT'); assert.equal(kept.placesReservees, 0); assert.ok(kept.googleEventId)
+  assert.equal(requests.some(request => request.method === 'DELETE'), false)
+  currentUser = { id: 1, role: 'GUIDE', onboarded: true }
+  await remove(event({}, 'falaise', { sessionId: String(result.sessionId) }))
+  assert.equal((await db.aventureSession.findUnique({ where: { id: result.sessionId } })).statut, 'ANNULE')
+  assert.equal(await db.booking.count(), 1)
+  const outing = (await catalog(event())).aventures[0]
+  assert.equal(outing.estPublie, true); assert.equal(outing.nextSession, null)
+  assert.equal(requests.some(request => request.method === 'DELETE'), true)
+})
+
+test('une réservation active interdit la suppression ; déplacements synchronisés dans Google', async () => {
+  const result = await onDemand(event({ start }))
+  currentUser = { id: 1, role: 'GUIDE', onboarded: true }
+  await assert.rejects(() => remove(event({}, 'falaise', { sessionId: String(result.sessionId) })), status(409))
+  const moved = await saveDeparture(1, 'falaise', addLocalDays(day, 2), 'AM', result.sessionId)
+  const patch = requests.find(request => request.method === 'PATCH')!
+  assert.equal(patch.body.start.dateTime, moved.session.dateDebut.toISOString())
+  assert.equal(moved.session.placesReservees, 1)
+})
+
+test('authentification, inscription complète, publication et créneau exact sont imposés', async () => {
+  currentUser = null; await assert.rejects(() => onDemand(event({ start })), status(401))
+  currentUser = { id: 1, role: 'GUIDE' }; await assert.rejects(() => onDemand(event({ start })), status(403))
+  currentUser = { id: 2, role: 'CLIMBER' }
+  await assert.rejects(() => onDemand(event({ start: new Date(+new Date(start) + 1800000).toISOString() })), status(409))
+  await db.user.update({ where: { id: 2 }, data: { onboarded: false } })
+  await assert.rejects(() => onDemand(event({ start })), status(428))
+  await db.user.update({ where: { id: 2 }, data: { onboarded: true } })
+  await db.aventure.update({ where: { id: 1 }, data: { estPublie: false } })
+  await assert.rejects(() => onDemand(event({ start })), status(404))
+})
+
+test('sans départ futur, publication exige agenda connecté et plages explicites', async () => {
+  await schedule(db, 1, [])
+  await db.guideCalendarConnection.update({ where: { guideId: 1 }, data: { availability: defaultAvailability } })
+  await assert.rejects(() => schedule(db, 1, []), status(422))
+  await schedule(db, 1, [{ dateDebut: new Date(start), statut: 'OUVERT' }])
+  await db.guideCalendarConnection.deleteMany()
+  const response = await availability({ ...event(), query: { from: day, to: day } })
+  assert.deepEqual(response.slots, []); assert.ok(response.unavailableReason)
+  await assert.rejects(() => schedule(db, 1, []), status(422))
+})
+
+test('la configuration moniteur ne révèle aucun token et exige un compte moniteur', async () => {
+  const api = (await import('../server/api/guides/calendar/index.get')).default as any
+  await assert.rejects(() => api(event()), status(403))
+  currentUser = { id: 1, role: 'GUIDE', onboarded: true }
+  const result = await api(event())
+  const text = JSON.stringify(result)
+  assert.equal(result.connected, true)
+  assert.equal(text.includes('refreshToken'), false)
+  assert.equal(text.includes('accessToken'), false)
+  assert.equal(text.includes('private-refresh'), false)
+  assert.notEqual((await db.guideCalendarConnection.findUnique({ where: { guideId: 1 } })).refreshToken, 'private-refresh')
+})
+
+test('les anciens départs SQLite et les journées de forfait bloquent exactement leur séance', async () => {
+  await db.$executeRawUnsafe(`INSERT INTO AventureSession (aventureId,dateDebut,dateFin,statut,placesTotales,placesReservees,createdAt,updatedAt) VALUES (1,?,?, 'OUVERT',2,0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`, start, end)
+  assert.equal((await calendar.availableOutingSlots({ guideId: 1, jours: 1 }, day, day)).length, 0)
+  await assert.rejects(() => saveDeparture(1, 'falaise', day, 'AM'), status(409))
+})
+
+test('le filtre de dates inclut les sorties à la demande disponibles et exclut les agendas occupés', async () => {
+  const api = (await import('../server/api/aventures/availability-search.post')).default as any
+  const query = event({ ids: [1], from: day, to: day })
+  assert.deepEqual((await api(query)).availableIds, [1])
+  externalBusy = [{ start, end }]
+  assert.deepEqual((await api(query)).availableIds, [])
+  googleFails = true
+  const failed = await api(query)
+  assert.deepEqual(failed.availableIds, []); assert.equal(failed.unavailableCount, 1)
+})
+
+test('réservation privée déterminée par une seule place et absence de départ après son début', async () => {
+  await db.aventure.update({ where: { id: 1 }, data: { placesMax: 1, placesMin: 1 } })
+  const result = await onDemand(event({ start }))
+  currentUser.id = 3
+  await assert.rejects(() => onDemand(event({ start })), status(409))
+  await db.aventureSession.update({ where: { id: result.sessionId }, data: { dateDebut: new Date(Date.now() - 60000) } })
+  await assert.rejects(() => booking(event({ sessionId: result.sessionId })), status(409))
+})
+
+
+test('deux premières demandes simultanées rejoignent un seul départ et nettoient le doublon Google', async () => {
+  const transport = globalThis.fetch
+  let posts = 0
+  let release!: () => void
+  const bothInserted = new Promise<void>(resolve => { release = resolve })
+  globalThis.fetch = async (url, input) => {
+    if (String(url).includes('/events') && input?.method === 'POST') {
+      posts++
+      if (posts === 2) release()
+      await bothInserted
+    }
+    return transport(url, input)
+  }
+  const results = await Promise.all([2,3].map(id => onDemand({ ...event({ start }), authUser: { id, role: 'CLIMBER', onboarded: true } })))
+  assert.equal(results[0].sessionId, results[1].sessionId)
+  assert.equal(await db.aventureSession.count(), 1)
+  assert.equal(await db.booking.count(), 2)
+  assert.equal(posts, 2)
+  assert.equal(requests.filter(request => request.method === 'DELETE').length, 1)
+})
+
+test('échec de suppression Google : le départ est rétabli avec son événement et son historique', async () => {
+  const result = await onDemand(event({ start }))
+  await cancel(event({}, 'falaise', { id: String(result.booking.id) }))
+  currentUser = { id: 1, role: 'GUIDE', onboarded: true }
+  googleFails = true
+  await assert.rejects(() => remove(event({}, 'falaise', { sessionId: String(result.sessionId) })), status(503))
+  const kept = await db.aventureSession.findUnique({ where: { id: result.sessionId } })
+  assert.equal(kept.statut, 'OUVERT'); assert.ok(kept.googleEventId)
+  assert.equal(await db.booking.count(), 1)
+})
+
+test('API Google désactivée : diagnostic explicite, sans demander une reconnexion ni révéler la réponse brute', async () => {
+  const api = (await import('../server/api/guides/calendar/index.get')).default as any
+  currentUser = { id: 1, role: 'GUIDE', onboarded: true }
+  for (const error of [
+    { code: 403, errors: [{ reason: 'accessNotConfigured' }] },
+    { code: 403, details: [{ '@type': 'type.googleapis.com/google.rpc.ErrorInfo', reason: 'SERVICE_DISABLED' }] },
+  ]) {
+    globalThis.fetch = async () => Response.json({ error: { ...error, message: 'Réponse brute interne à ne pas renvoyer' } }, { status: 403 })
+    const client = await calendar.guideCalendarClient(1)
+    await assert.rejects(() => client.request('users/me/calendarList'), (failure: any) => failure.statusCode === 503 && failure.data?.code === 'API_DISABLED')
+    const response = await api(event())
+    assert.equal(response.connected, true)
+    assert.deepEqual(response.calendars, [])
+    assert.match(response.connectionError, /Google Calendar API n’est pas activée/)
+    assert.equal(response.connectionError.includes('Reconnecte'), false)
+    assert.equal(JSON.stringify(response).includes('Réponse brute interne'), false)
+    assert.equal(JSON.stringify(response).includes('accessToken'), false)
+  }
+})
+
+test('une autre erreur Google ne doit pas être présentée comme une API désactivée', async () => {
+  const api = (await import('../server/api/guides/calendar/index.get')).default as any
+  currentUser = { id: 1, role: 'GUIDE', onboarded: true }
+  globalThis.fetch = async () => Response.json({ error: { code: 403, errors: [{ reason: 'insufficientPermissions' }] } }, { status: 403 })
+  const response = await api(event())
+  assert.equal(response.connectionError.includes('API n’est pas activée'), false)
+})
+
+test('une exclusion masque le créneau et interdit sa réservation, même si Google est libre', async () => {
+  await db.guideCalendarConnection.update({ where: { guideId: 1 }, data: { availability: { ...settings, blockedWindows: [{ weekday: null, allDay: true, start: '08:00', end: '18:00', from: day, until: day }] } } })
+  const response = await availability({ ...event(), query: { from: day, to: day } })
+  assert.deepEqual(response.slots, [])
+  const search = (await import('../server/api/aventures/availability-search.post')).default as any
+  assert.deepEqual((await search(event({ ids: [1], from: day, to: day }))).availableIds, [])
+  await assert.rejects(() => onDemand(event({ start })), status(409))
+  assert.equal(await db.aventureSession.count(), 0)
+  assert.equal(await db.booking.count(), 0)
+  assert.equal(requests.some(request => request.method === 'POST' && request.path.includes('/events')), false)
+})
+
+test('une plage d’après-midi ne peut être affichée, filtrée ou réservée pour une sortie de deux journées entières', async () => {
+  await db.aventure.update({ where: { id: 1 }, data: { jours: 2 } })
+  const weekday = new Date(`${day}T12:00:00Z`).getUTCDay() || 7
+  const windows = settings.windows.map(window => ({ ...window, start: window.weekday === weekday ? '13:00' : window.start }))
+  await db.guideCalendarConnection.update({ where: { guideId: 1 }, data: { availability: { ...settings, windows } } })
+  const result = await availability({ ...event(), query: { from: day, to: day } })
+  assert.deepEqual(result.slots, [])
+  const search = (await import('../server/api/aventures/availability-search.post')).default as any
+  assert.deepEqual((await search(event({ ids: [1], from: day, to: day }))).availableIds, [])
+  const afternoonStart = zonedDateTime(day, '13:00', 'Europe/Paris')!.toISOString()
+  await assert.rejects(() => onDemand(event({ start: afternoonStart })), status(409))
+  assert.equal(await db.aventureSession.count(), 0)
+  assert.equal(await db.booking.count(), 0)
+  assert.equal(requests.some(request => request.method === 'POST' && request.path.includes('/events')), false)
+
+  // Avec une journée entière disponible, le départ et son événement couvrent bien deux jours.
+  await db.guideCalendarConnection.update({ where: { guideId: 1 }, data: { availability: settings } })
+  const booked = await onDemand(event({ start }))
+  const expectedEnd = zonedDateTime(addLocalDays(day, 1), '18:00', 'Europe/Paris')!.toISOString()
+  const departure = await db.aventureSession.findUnique({ where: { id: booked.sessionId } })
+  assert.equal(departure.dateDebut.toISOString(), start)
+  assert.equal(departure.dateFin.toISOString(), expectedEnd)
+  assert.equal(requests.find(request => request.method === 'POST' && request.path.includes('/events'))!.body.end.dateTime, expectedEnd)
+})
+
+test('les exclusions sont enregistrées et restituées avec les disponibilités du moniteur', async () => {
+  currentUser = { id: 1, role: 'GUIDE', onboarded: true }
+  const original = globalThis.fetch
+  globalThis.fetch = async (url, input) => String(url).includes('/calendarList/')
+    ? Response.json({ id: 'primary', accessRole: 'owner' })
+    : original(url, input)
+  const update = (await import('../server/api/guides/calendar/index.put')).default as any
+  const read = (await import('../server/api/guides/calendar/index.get')).default as any
+  const blockedWindows = [{ weekday: 6, allDay: false, start: '13:00', end: '18:00', from: day, until: null }]
+  await update(event({ calendarId: 'primary', busyCalendarIds: ['primary'], availability: { ...settings, blockedWindows } }))
+  assert.deepEqual((await read(event())).availability.blockedWindows, blockedWindows)
+})
+
+test('une exclusion ajoutée pendant la réservation empêche la création du départ et nettoie Google', async () => {
+  const original = globalThis.fetch
+  globalThis.fetch = async (url, input) => {
+    const response = await original(url, input)
+    if (String(url).includes('/events') && input?.method === 'POST') {
+      await db.guideCalendarConnection.update({ where: { guideId: 1 }, data: { availability: { ...settings, blockedWindows: [{ weekday: null, allDay: true, from: day, until: day }] } } })
+    }
+    return response
+  }
+  await assert.rejects(() => onDemand(event({ start })), status(409))
+  assert.equal(await db.aventureSession.count(), 0)
+  assert.equal(await db.booking.count(), 0)
+  assert.equal(requests.some(request => request.method === 'DELETE'), true)
+})
+
+test('le calendrier expose les bornes du moniteur sans lire Google ni révéler ses données de connexion', async () => {
+  const result = await availability(event())
+  assert.equal(result.horizonDays, 180)
+  assert.equal(result.minNoticeHours, 24)
+  assert.match(result.minDate, /^\d{4}-\d{2}-\d{2}$/)
+  assert.match(result.maxDate, /^\d{4}-\d{2}-\d{2}$/)
+  assert.equal(requests.length, 0)
+  for (const key of ['accessToken', 'refreshToken', 'busyCalendarIds', 'windows', 'blockedWindows']) assert.equal(JSON.stringify(result).includes(key), false)
+})
+
+test('un mois au-delà de 31 jours reste consultable et un créneau à plus de trois mois peut être réservé', async () => {
+  const today = localDate(new Date(), 'Europe/Paris')
+  const future = addLocalDays(today, 100)
+  const result = await availability({ ...event(), query: outingCalendarMonthRange(future.slice(0, 7)) })
+  assert.ok(result.slots.length)
+  assert.equal(result.slots.every((slot: any) => localDate(new Date(slot.start), 'Europe/Paris').startsWith(future.slice(0, 7))), true)
+  const booking = await onDemand(event({ start: result.slots[0].start }))
+  assert.equal(booking.booking.statut, 'CONFIRMEE')
+  assert.equal((await db.aventureSession.findUnique({ where: { id: booking.sessionId } })).dateDebut.toISOString(), result.slots[0].start)
+})
+
+test('le calendrier ne propose rien au-delà de l’horizon réel et ne consulte pas Google inutilement', async () => {
+  await db.guideCalendarConnection.update({ where: { guideId: 1 }, data: { availability: { ...settings, horizonDays: 45 } } })
+  const result = await availability({ ...event(), query: { from: addLocalDays(day, 90), to: addLocalDays(day, 100) } })
+  assert.equal(result.horizonDays, 45)
+  assert.deepEqual(result.slots, [])
+  assert.equal(requests.length, 0)
+})
+
+test('les réponses du calendrier sont limitées au mois demandé et à la borne de réservation', async () => {
+  const bounds = await availability(event())
+  const result = await availability({ ...event(), query: outingCalendarMonthRange(bounds.maxDate.slice(0, 7)) })
+  assert.ok(result.slots.length)
+  assert.equal(result.slots.every((slot: any) => localDate(new Date(slot.start), 'Europe/Paris') <= bounds.maxDate), true)
+  await assert.rejects(() => availability({ ...event(), query: { from: day } }))
+  await assert.rejects(() => availability({ ...event(), query: { from: day, to: addLocalDays(day, 180) } }))
+})

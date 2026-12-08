@@ -43,7 +43,7 @@ const load = async () => {
     form.images = JSON.stringify((response.stage.images || []).map(({ id, aventureId, createdAt, ...image }: any) => image), null, 2)
     form.programmeJours = JSON.stringify((response.stage.programmeJours || []).map(({ id, aventureId, ...jour }: any) => jour), null, 2)
     buildSessionForms()
-  } catch (e: any) { error.value = e?.data?.message || 'Impossible de charger le stage.' }
+  } catch (e: any) { error.value = e?.data?.message || 'Impossible de charger la sortie.' }
   finally { loading.value = false }
 }
 
@@ -73,7 +73,7 @@ const save = async () => {
       ? await $fetch('/api/admin/stages', { method: 'POST', body })
       : await $fetch(`/api/admin/stages/${props.stageId}`, { method: 'PUT', body })
     if (props.mode === 'create') return router.push(`/admin/stages/${response.stage.id}`)
-    success.value = 'Stage mis à jour.'
+    success.value = 'Sortie mise à jour.'
     await load()
   } catch (e: any) { error.value = e?.data?.message || e?.message || 'Enregistrement impossible.' }
   finally { saving.value = false }
@@ -132,7 +132,7 @@ await load()
     <p v-if="error" class="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700">{{ error }}</p>
     <p v-if="success" class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-700">{{ success }}</p>
     <section class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-      <div class="flex flex-wrap items-center justify-between gap-3"><h2 class="text-xl font-semibold">Informations principales</h2><label class="flex items-center gap-2 text-sm"><input v-model="form.estPublie" type="checkbox" class="size-4 accent-secondaryBrand-500" /> Stage publié</label></div>
+      <div class="flex flex-wrap items-center justify-between gap-3"><h2 class="text-xl font-semibold">Informations principales</h2><label class="flex items-center gap-2 text-sm"><input v-model="form.estPublie" type="checkbox" class="size-4 accent-secondaryBrand-500" /> Sortie publiée</label></div>
       <div class="mt-5 grid gap-4 md:grid-cols-2">
         <label class="text-sm text-slate-700">Moniteur<select v-model.number="form.guideId" required :class="inputClass" class="mt-2"><option value="" disabled>Sélectionner</option><option v-for="guide in guides" :key="guide.id" :value="guide.id">{{ [guide.firstName, guide.lastName].filter(Boolean).join(' ') || guide.email }}</option></select></label>
         <label class="text-sm text-slate-700">Titre<input v-model="form.titre" required :class="inputClass" class="mt-2" /></label>
@@ -158,7 +158,7 @@ await load()
     </section>
 
     <section class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-      <h2 class="text-xl font-semibold">Contenu du stage</h2>
+      <h2 class="text-xl font-semibold">Contenu de la sortie</h2>
       <div class="mt-5 grid gap-4 md:grid-cols-2">
         <label v-for="field in [{k:'descriptionCourte',l:'Description courte',r:4},{k:'descriptionLongue',l:'Description longue',r:8},{k:'objectifs',l:'Objectifs',r:5},{k:'inclus',l:'Inclus',r:4},{k:'nonInclus',l:'Non inclus',r:4},{k:'pointsLocaux',l:'Points locaux',r:4},{k:'prerequis',l:'Prérequis (une ligne par valeur)',r:4},{k:'equipementRequis',l:'Équipement requis',r:4},{k:'equipementFourni',l:'Équipement fourni',r:4}]" :key="field.k" class="text-sm text-slate-700">{{ field.l }}<textarea v-model="form[field.k]" :rows="field.r" :class="inputClass" class="mt-2" /></label>
       </div>
@@ -183,7 +183,7 @@ await load()
       </div>
     </section>
 
-    <div class="sticky bottom-4 flex justify-end gap-3 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-2xl backdrop-blur"><NuxtLink to="/admin/stages" class="rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Annuler</NuxtLink><button type="submit" :disabled="saving" class="rounded-full bg-amber-400 px-6 py-2.5 text-sm font-bold text-slate-950 shadow-lg shadow-amber-500/10 hover:bg-amber-300 disabled:opacity-50">{{ saving ? 'Enregistrement…' : 'Enregistrer le stage' }}</button></div>
+    <div class="sticky bottom-4 flex justify-end gap-3 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-2xl backdrop-blur"><NuxtLink to="/admin/stages" class="rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Annuler</NuxtLink><button type="submit" :disabled="saving" class="rounded-full bg-amber-400 px-6 py-2.5 text-sm font-bold text-slate-950 shadow-lg shadow-amber-500/10 hover:bg-amber-300 disabled:opacity-50">{{ saving ? 'Enregistrement…' : 'Enregistrer la sortie' }}</button></div>
   </form>
 
   <section v-if="mode === 'edit' && !loading" class="admin-panel mt-8 rounded-3xl p-6">

@@ -157,6 +157,7 @@ model User {
 
   // 👇 pour les moniteurs (facultatif)
   guideProfile GuideProfile?
+  calendarConnection GuideCalendarConnection?
   aventures    Aventure[]    @relation("GuideAventures")
   articles     Article[]     @relation("GuideArticles")
 
@@ -347,6 +348,9 @@ model Aventure {
 
   titre      String
   sousTitre  String?
+  offreType String @default("SORTIE")
+  nombreSeances Int?
+  periodeJours Int?
   discipline AventureDiscipline
   formule    AventureFormule    @default(GRIMPE_SEULEMENT)
 
@@ -530,11 +534,30 @@ model AventureSession {
   placesReservees Int                   @default(0)
 
   prixSpecifique Int?
+  creeALaDemande Boolean @default(false)
+  googleEventId String?
+  googleCalendarId String?
+  premiereSeanceFin DateTime?
 
   reservations                Booking[]
   stageNotificationDeliveries StageNotificationDelivery[]
 
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model GuideCalendarConnection {
+  id Int @id @default(autoincrement())
+  guideId Int @unique
+  guide User @relation(fields: [guideId], references: [id], onDelete: Cascade)
+  refreshToken String
+  accessToken String?
+  accessTokenExpiresAt DateTime?
+  calendarId String @default("primary")
+  busyCalendarIds Json
+  availability Json
+  revision Int @default(0)
+  connectedAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
 

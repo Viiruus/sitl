@@ -7,7 +7,7 @@ definePageMeta({
 
 useSeoMeta({
   title: 'Onboarding grimpeur',
-  description: 'Complète ton profil pour recevoir des stages d’escalade adaptés.',
+  description: 'Complète ton profil pour recevoir des sorties d’escalade adaptées.',
   robots: 'noindex, nofollow',
 })
 
@@ -136,6 +136,18 @@ const submit = async () => {
         return
       }
 
+      const onDemandRaw = window.localStorage.getItem('bdk_pending_ondemand')
+      if (onDemandRaw) {
+        try {
+          const pending = JSON.parse(onDemandRaw)
+          if (typeof pending.slug === 'string' && pending.expires > Date.now()) {
+            await router.push(`/sorties-escalade/${pending.slug}`)
+            return
+          }
+        } catch {}
+        window.localStorage.removeItem('bdk_pending_ondemand')
+      }
+
       const bookingRaw = window.localStorage.getItem(pendingBookingKey)
       const bookingIntentSlug = window.localStorage.getItem(pendingBookingIntentKey)
       let bookingSlug = bookingIntentSlug
@@ -152,19 +164,19 @@ const submit = async () => {
       }
 
       if (bookingSlug) {
-        await router.push(`/stages-escalade/${bookingSlug}`)
+        await router.push(`/sorties-escalade/${bookingSlug}`)
         return
       }
 
       const stageNotificationRaw = window.localStorage.getItem(pendingStageNotificationKey)
       if (stageNotificationRaw) {
-        let target = '/stages-escalade?notifyStages=1'
+        let target = '/sorties-escalade?notifyStages=1'
         try {
           const payload = JSON.parse(stageNotificationRaw)
-          const path = typeof payload?.path === 'string' && payload.path ? payload.path : '/stages-escalade'
+          const path = typeof payload?.path === 'string' && payload.path ? payload.path : '/sorties-escalade'
           target = path.includes('?') ? `${path}&notifyStages=1` : `${path}?notifyStages=1`
         } catch {
-          target = '/stages-escalade?notifyStages=1'
+          target = '/sorties-escalade?notifyStages=1'
         }
         await router.push(target)
         return
@@ -221,7 +233,7 @@ const nextStep = () => {
               Faisons connaissance 👋
             </h1>
             <p class="text-xs text-brand-100/70">
-              Quelques questions pour te proposer des séjours et stages qui collent à ta pratique.
+              Quelques questions pour te proposer des séjours et sorties qui collent à ta pratique.
             </p>
           </div>
         </div>

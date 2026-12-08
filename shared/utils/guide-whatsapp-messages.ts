@@ -22,7 +22,7 @@ export const GUIDE_WHATSAPP_STATUS_LABELS = {
 } as const
 
 const parameterLabels: Record<string, string> = {
-  stage_title: 'Stage',
+  stage_title: 'Sortie',
   stage_localization: 'Lieu',
   stage_date: 'Dates',
   firstname: 'Prénom',
@@ -33,7 +33,7 @@ const parameterLabels: Record<string, string> = {
 
 const positionalLabels: Partial<Record<GuideWhatsAppMessageKind, string[]>> = {
   CONTACT_REQUEST: ['Grimpeur', 'Téléphone du grimpeur', 'Message'],
-  DATE_SUGGESTION: ['Stage', 'Lieu', 'Prénom', 'Nom', 'Téléphone du grimpeur', 'Dates'],
+  DATE_SUGGESTION: ['Sortie', 'Lieu', 'Prénom', 'Nom', 'Téléphone du grimpeur', 'Dates'],
 }
 
 // Seuls les paramètres réellement transmis sont affichés : le texte fixe

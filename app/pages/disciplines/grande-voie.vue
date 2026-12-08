@@ -21,17 +21,17 @@
               Discipline
             </p>
             <h1 class="text-4xl font-semibold tracking-tight text-pretty text-white sm:text-5xl">
-              Stages d’escalade en grande voie
+              Sorties d’escalade en grande voie
             </h1>
             <p class="max-w-3xl text-base text-brand-100/80 sm:text-lg">
               La grande voie, c’est l’escalade en plusieurs longueurs : gestion de la corde, relais, lecture
-              d’itinéraire, engagement progressif et découverte de parois plus amples. Cette page rassemble les stages
-              publiés autour de cette pratique, ainsi que les moniteurs qui encadrent des sorties de découverte,
+              d’itinéraire, engagement progressif et découverte de parois plus amples. Cette page rassemble les sorties
+              publiées autour de cette pratique, ainsi que les moniteurs qui encadrent des sorties de découverte,
               d’initiation ou de perfectionnement en grande voie.
             </p>
             <div class="flex flex-wrap gap-3 text-sm text-white/85">
               <span class="rounded-full border border-white/15 bg-white/5 px-4 py-2">
-                {{ grandeVoieStages.length }} stage<span v-if="grandeVoieStages.length > 1">s</span> à venir
+                {{ grandeVoieStages.length }} sortie<span v-if="grandeVoieStages.length > 1">s</span> à venir
               </span>
               <span class="rounded-full border border-white/15 bg-white/5 px-4 py-2">
                 {{ grandeVoieMoniteurs.length }} moniteur<span v-if="grandeVoieMoniteurs.length > 1">s</span> concerné<span v-if="grandeVoieMoniteurs.length > 1">s</span>
@@ -39,10 +39,10 @@
             </div>
             <div class="flex flex-wrap items-center gap-4 pt-2">
               <NuxtLink
-                to="/stages-escalade?discipline=GRANDE_VOIE"
+                to="/sorties-escalade?discipline=GRANDE_VOIE"
                 class="inline-flex items-center gap-2 rounded-md bg-secondaryBrand-500 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-secondaryBrand-900/20 transition hover:bg-secondaryBrand-400"
               >
-                Voir tous les stages grande voie
+                Voir toutes les sorties grande voie
               </NuxtLink>
               <NuxtLink
                 to="/escalade/savoie"
@@ -67,15 +67,15 @@
                 Comprendre la grande voie : progression, autonomie et terrain d’aventure vertical
               </h2>
               <p class="text-base text-brand-100/80">
-                Chercher un stage grande voie, ce n’est pas seulement chercher une sortie en falaise plus longue. C’est
+                Chercher une sortie grande voie, ce n’est pas seulement chercher une sortie en falaise plus longue. C’est
                 souvent vouloir apprendre à évoluer sur plusieurs longueurs, construire une cordée plus autonome,
                 améliorer ses manips de relais, gérer la descente en rappel et gagner en fluidité dans un terrain plus
                 vertical et plus engagé.
               </p>
               <p class="text-base text-brand-100/80">
-                Selon le niveau, la pratique peut prendre la forme d’une première journée découverte, d’un stage
+                Selon le niveau, la pratique peut prendre la forme d’une première journée découverte, d’une sortie
                 d’initiation, d’un séjour de progression ou d’un projet plus ambitieux sur des parois classiques. Cette
-                page sert à rassembler les stages déjà publiés et les profils de moniteurs associés à cette discipline.
+                page sert à rassembler les sorties déjà publiées et les profils de moniteurs associés à cette discipline.
               </p>
             </div>
 
@@ -89,7 +89,7 @@
                   progressif.
                 </p>
                 <p>
-                  Stage de perfectionnement : pour travailler la pose au relais, la gestion de corde, l’assurage du
+                  Sortie de perfectionnement : pour travailler la pose au relais, la gestion de corde, l’assurage du
                   second et la fluidité de cordée.
                 </p>
                 <p>
@@ -106,21 +106,21 @@
                 Prochains départs
               </p>
               <h2 class="mt-3 text-3xl font-semibold text-white">
-                Stages grande voie publiés en ce moment
+                Sorties grande voie publiées en ce moment
               </h2>
             </div>
 
             <div v-if="pendingStages" class="text-sm text-brand-100/70">
-              Chargement des stages...
+              Chargement des sorties...
             </div>
             <div v-else-if="!grandeVoieStages.length" class="rounded-2xl border border-dashed border-white/15 p-8 text-sm text-brand-100/70">
-              Aucun stage grande voie à venir pour le moment.
+              Aucune sortie grande voie à venir pour le moment.
             </div>
             <div v-else class="grid gap-6 lg:grid-cols-3">
               <NuxtLink
                 v-for="stage in grandeVoieStages"
                 :key="stage.id"
-                :to="`/stages-escalade/${stage.slug}`"
+                :to="`/sorties-escalade/${stage.slug}`"
                 class="group flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-white/5 shadow-2xl shadow-black/30 ring-1 ring-white/10 transition hover:-translate-y-1 hover:border-white/20"
               >
                 <div class="relative h-56">
@@ -281,9 +281,9 @@ const grandeVoieMoniteurs = computed(() =>
 
 const randomizedGrandeVoieMoniteurs = computed(() => grandeVoieMoniteurs.value)
 
-const seoTitle = 'Stages grande voie | Moniteurs et aventures de la Brigade du kiff'
+const seoTitle = 'Sorties grande voie | Moniteurs et aventures de la Brigade du kiff'
 const seoDescription =
-  'Découvre les stages d’escalade en grande voie, les sorties en plusieurs longueurs et les moniteurs qui encadrent l’initiation ou le perfectionnement sur Brigade du kiff.'
+  'Découvre les sorties d’escalade en grande voie, les sorties en plusieurs longueurs et les moniteurs qui encadrent l’initiation ou le perfectionnement sur Brigade du kiff.'
 
 const breadcrumbStructuredData = computed(() => ({
   '@context': 'https://schema.org',
@@ -313,7 +313,7 @@ const breadcrumbStructuredData = computed(() => ({
 const grandeVoieItemListStructuredData = computed(() => {
   const stageItems = grandeVoieStages.value.map((stage: any) => ({
     name: stage.titre,
-    url: `${siteBaseUrl}/stages-escalade/${stage.slug}`,
+    url: `${siteBaseUrl}/sorties-escalade/${stage.slug}`,
   }))
   const moniteurItems = grandeVoieMoniteurs.value.map((moniteur: any) => ({
     name: moniteur.fullName,
@@ -323,7 +323,7 @@ const grandeVoieItemListStructuredData = computed(() => {
   return {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: 'Stages et moniteurs grande voie',
+    name: 'Sorties et moniteurs grande voie',
     itemListElement: [...stageItems, ...moniteurItems].map((item, index) => ({
       '@type': 'ListItem',
       position: index + 1,

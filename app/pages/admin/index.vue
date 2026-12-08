@@ -3,7 +3,7 @@ const { data, pending, error } = await useFetch('/api/admin/summary')
 const cards = computed(() => [
   { label: 'Moniteurs', value: data.value?.counts.guides ?? 0, to: '/admin/utilisateurs?role=GUIDE' },
   { label: 'Grimpeurs', value: data.value?.counts.climbers ?? 0, to: '/admin/utilisateurs?role=CLIMBER' },
-  { label: 'Stages', value: data.value?.counts.stages ?? 0, to: '/admin/stages' },
+  { label: 'Sorties', value: data.value?.counts.stages ?? 0, to: '/admin/stages' },
   { label: 'Sessions', value: data.value?.counts.sessions ?? 0, to: '/admin/stages' },
   { label: 'Réservations', value: data.value?.counts.bookings ?? 0, to: '/admin/reservations' },
 ])
@@ -27,7 +27,7 @@ const cards = computed(() => [
     </div>
     <div class="mt-8 grid gap-4 md:grid-cols-2">
       <NuxtLink to="/admin/utilisateurs/nouveau" class="rounded-3xl bg-amber-400 p-7 font-bold text-slate-950 shadow-lg shadow-amber-500/10 transition hover:bg-amber-300">Créer un compte →</NuxtLink>
-      <NuxtLink to="/admin/stages/nouveau" class="admin-panel rounded-3xl p-7 font-bold text-slate-900 transition hover:border-sky-400/40">Créer un stage →</NuxtLink>
+      <NuxtLink to="/admin/stages/nouveau" class="admin-panel rounded-3xl p-7 font-bold text-slate-900 transition hover:border-sky-400/40">Créer une sortie →</NuxtLink>
     </div>
   </AdminShell>
 </template>

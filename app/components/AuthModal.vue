@@ -44,6 +44,7 @@ watch(open, (val) => {
   if (!val) {
     resetState()
     if (!skipPendingClear.value && !loggedIn.value && typeof window !== 'undefined') {
+      window.localStorage.removeItem('bdk_pending_ondemand')
       window.localStorage.removeItem(pendingBookingKey)
       window.localStorage.removeItem(pendingBookingIntentKey)
       window.localStorage.removeItem(pendingGuideContactPathKey)
@@ -65,13 +66,25 @@ const redirectAfterAuth = async () => {
   }
 
   if (typeof window !== 'undefined') {
+    const onDemandRaw = window.localStorage.getItem('bdk_pending_ondemand')
+    if (onDemandRaw) {
+      try {
+        const pending = JSON.parse(onDemandRaw)
+        if (typeof pending.slug === 'string' && pending.expires > Date.now()) {
+          await router.push(`/sorties-escalade/${pending.slug}`)
+          return
+        }
+      } catch {}
+      window.localStorage.removeItem('bdk_pending_ondemand')
+    }
+
     const raw = window.localStorage.getItem(pendingBookingKey)
     if (raw) {
       try {
         const payload = JSON.parse(raw)
         const pendingSlug = payload?.slug
         if (pendingSlug) {
-          const target = `/stages-escalade/${pendingSlug}`
+          const target = `/sorties-escalade/${pendingSlug}`
           if (route.path !== target) {
             await router.push(target)
           }
@@ -86,7 +99,7 @@ const redirectAfterAuth = async () => {
 
     const intentSlug = window.localStorage.getItem(pendingBookingIntentKey)
     if (intentSlug) {
-      const target = `/stages-escalade/${intentSlug}`
+      const target = `/sorties-escalade/${intentSlug}`
       if (route.path !== target) {
         await router.push(target)
       }
@@ -106,13 +119,13 @@ const redirectAfterAuth = async () => {
 
     const stageNotificationRaw = window.localStorage.getItem(pendingStageNotificationKey)
     if (stageNotificationRaw) {
-      let target = '/stages-escalade?notifyStages=1'
+      let target = '/sorties-escalade?notifyStages=1'
       try {
         const payload = JSON.parse(stageNotificationRaw)
-        const path = typeof payload?.path === 'string' && payload.path ? payload.path : '/stages-escalade'
+        const path = typeof payload?.path === 'string' && payload.path ? payload.path : '/sorties-escalade'
         target = path.includes('?') ? `${path}&notifyStages=1` : `${path}?notifyStages=1`
       } catch {
-        target = '/stages-escalade?notifyStages=1'
+        target = '/sorties-escalade?notifyStages=1'
       }
       if (route.fullPath !== target) {
         await router.push(target)

@@ -1,8 +1,10 @@
+import { outingOfferFields, validateOutingOffer } from '../../utils/outing-offer'
 import { z } from 'zod'
 import { prisma } from '../../utils/prisma'
 import { isHalfDayStep } from '~~/shared/utils/aventure-schedule'
 
 const createSchema = z.object({
+  ...outingOfferFields,
   titre: z.string().trim().min(3).max(120),
   slug: z
     .string()
@@ -14,7 +16,7 @@ const createSchema = z.object({
   lieuLabel: z.string().trim().min(3),
   prixParPersonne: z.number().int().min(0),
   jours: z.number().min(0.5).max(30).refine(isHalfDayStep, 'La durée doit être définie par pas de 0,5 jour.'),
-  placesMin: z.number().int().min(0).max(20),
+  placesMin: z.number().int().min(1).max(20),
   placesMax: z.number().int().min(1).max(20),
 })
 
@@ -29,6 +31,7 @@ export default defineEventHandler(async (event) => {
 
   const db = await prisma()
   const body = createSchema.parse(await readBody(event))
+  validateOutingOffer(body)
   if (body.placesMin > body.placesMax) {
     throw createError({
       statusCode: 422,
@@ -46,6 +49,9 @@ export default defineEventHandler(async (event) => {
 
   const aventure = await db.aventure.create({
     data: {
+      offreType: body.offreType,
+      nombreSeances: body.offreType === 'FORFAIT' ? body.nombreSeances : null,
+      periodeJours: body.offreType === 'FORFAIT' ? body.periodeJours : null,
       titre: body.titre,
       slug: body.slug,
       discipline: body.discipline,

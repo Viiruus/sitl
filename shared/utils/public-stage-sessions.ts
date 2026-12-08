@@ -1,8 +1,5 @@
 export const getPublicFutureSessionThreshold = (now = new Date()) => {
-  const threshold = new Date(now)
-  threshold.setHours(0, 0, 0, 0)
-  threshold.setDate(threshold.getDate() + 1)
-  return threshold
+  return new Date(now)
 }
 
 export const getPublicFutureSessionThresholdMs = (now = new Date()) =>

@@ -59,9 +59,8 @@ const isMidnightUtc = (value: Date) =>
   && value.getUTCMilliseconds() === 0
 
 export const isHalfDayStep = (value?: number | null) => {
-  const normalized = normalizeNumericValue(value)
-  if (normalized == null) return false
-  return Math.abs(normalized * 2 - Math.round(normalized * 2)) < 1e-9
+  if (typeof value !== 'number' || !Number.isFinite(value)) return false
+  return Math.abs(value * 2 - Math.round(value * 2)) < 1e-9
 }
 
 export const formatDurationDays = (value?: number | null) => {

@@ -39,7 +39,7 @@
                 </div>
                 <div class="mt-10 flex flex-wrap items-center gap-4">
                   <a href="#stages" class="rounded-md bg-secondaryBrand-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-secondaryBrand-900/20 hover:bg-secondaryBrand-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400">
-                    Découvrir les stages grande voie
+                    Découvrir les sorties grande voie
                   </a>
                   <a href="#valeurs" class="text-sm font-semibold text-secondaryBrand-100 hover:text-white">
                     En savoir plus <span aria-hidden="true">→</span>
@@ -138,7 +138,7 @@
       <section id="stages" class="bg-brand-950 py-24 text-white sm:py-32">
         <div class="mx-auto max-w-7xl px-6 lg:px-8">
           <div class="max-w-2xl">
-            <p class="text-sm font-semibold text-secondaryBrand-200">Stages grande voie</p>
+            <p class="text-sm font-semibold text-secondaryBrand-200">Sorties grande voie</p>
             <h2 class="mt-4 text-4xl font-semibold tracking-tight">Choisis l'itinéraire qui te fait vibrer</h2>
             <p class="mt-4 text-lg text-gray-300">Des falaises mythiques du Vercors aux itinéraires panoramiques des Bauges, on construit une progression adaptée à ton niveau.</p>
           </div>
@@ -182,7 +182,7 @@
                 </span>
               </div>
               <span class="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-secondaryBrand-200">
-                Voir ce stage
+                Voir cette sortie
                 <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
                 </svg>
@@ -288,9 +288,9 @@ const benefits = [
 ]
 
 useSeoMeta({
-  title: 'Stage escalade grande voie | Aventures encadrées',
+  title: 'Sortie d’escalade grande voie | Aventures encadrées',
   description:
-    'Stages grande voie pour progresser en autonomie : relais, manips et itinéraires encadrés par des moniteurs diplômés.',
+    'Sorties grande voie pour progresser en autonomie : relais, manips et itinéraires encadrés par des moniteurs diplômés.',
   robots: 'noindex, nofollow',
 })
 </script>

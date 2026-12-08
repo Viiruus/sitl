@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {
   ArrowLeftStartOnRectangleIcon, ArrowTopRightOnSquareIcon, Bars3Icon,
-  BriefcaseIcon, ChartBarIcon, ChatBubbleLeftRightIcon, ChevronDownIcon, DocumentTextIcon, GiftIcon,
+  CalendarDaysIcon, BriefcaseIcon, ChartBarIcon, ChatBubbleLeftRightIcon, ChevronDownIcon, DocumentTextIcon, GiftIcon,
   MapIcon, ShieldCheckIcon, Squares2X2Icon, UserCircleIcon, UsersIcon, XMarkIcon,
 } from '@heroicons/vue/24/outline'
 
@@ -11,7 +11,8 @@ const menuOpen = ref(false)
 const activityLinks = [
   { label: 'Mes messages', to: '/moniteurs/messages', icon: ChatBubbleLeftRightIcon },
   { label: 'Mes articles', to: '/moniteurs/articles', icon: DocumentTextIcon },
-  { label: 'Mes aventures', to: '/moniteurs/aventures', icon: MapIcon },
+  { label: 'Mes sorties', to: '/moniteurs/aventures', icon: MapIcon },
+  { label: 'Mes disponibilités', to: '/moniteurs/disponibilites', icon: CalendarDaysIcon },
   { label: 'Mes clients', to: '/moniteurs/clients', icon: UsersIcon },
 ]
 const isActive = (path: string) => path === props.currentPath || (path !== '/moniteurs' && props.currentPath.startsWith(path + '/'))

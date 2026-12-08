@@ -87,7 +87,7 @@ const logout = async () => {
                   Date d'inscription
                 </th>
                 <th scope="col" class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-[0.25em] text-slate-500">
-                  Stages inscrits
+                  Sorties inscrites
                 </th>
               </tr>
             </thead>

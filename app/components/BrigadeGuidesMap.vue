@@ -129,7 +129,7 @@ const selectGuide = async (id: number) => {
         </div>
         <p class="mt-3 flex items-start gap-2 text-sm leading-relaxed text-brand-900/75"><MapPinIcon class="mt-0.5 size-4 shrink-0" aria-hidden="true" />{{ selectedGuide.baseLocation }}</p>
         <div v-if="selectedStage" class="mt-6 border-t border-brand-950/15 pt-6">
-          <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-brand-800">Son prochain stage</p>
+          <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-brand-800">Sa prochaine sortie</p>
           <h4 class="mt-3 text-xl font-semibold leading-snug">{{ selectedStage.titre }}</h4>
           <div v-if="stageDiscipline || selectedStage.niveauMinimum" class="mt-3 flex flex-wrap gap-2 text-[11px] font-medium text-brand-900">
             <span v-if="stageDiscipline" class="rounded-full bg-brand-950/[0.06] px-2.5 py-1">{{ stageDiscipline }}</span>
@@ -137,15 +137,15 @@ const selectGuide = async (id: number) => {
           </div>
           <dl class="mt-4 space-y-3 text-sm leading-relaxed text-brand-950/80">
             <div class="flex items-start gap-2.5"><CalendarDaysIcon class="mt-0.5 size-4 shrink-0" aria-hidden="true" /><dt class="sr-only">Dates</dt><dd>{{ nextStagePeriod }}</dd></div>
-            <div v-if="selectedStage.lieuLabel" class="flex items-start gap-2.5"><MapPinIcon class="mt-0.5 size-4 shrink-0" aria-hidden="true" /><dt class="sr-only">Lieu du stage</dt><dd>{{ selectedStage.lieuLabel }}</dd></div>
+            <div v-if="selectedStage.lieuLabel" class="flex items-start gap-2.5"><MapPinIcon class="mt-0.5 size-4 shrink-0" aria-hidden="true" /><dt class="sr-only">Lieu de la sortie</dt><dd>{{ selectedStage.lieuLabel }}</dd></div>
             <div v-if="selectedStage.jours" class="flex items-start gap-2.5"><ClockIcon class="mt-0.5 size-4 shrink-0" aria-hidden="true" /><dt class="sr-only">Durée</dt><dd>{{ formatDurationDays(selectedStage.jours) }}</dd></div>
           </dl>
           <p v-if="selectedStage.descriptionCourte" class="mt-4 line-clamp-3 text-sm leading-6 text-brand-950/75">{{ selectedStage.descriptionCourte }}</p>
           <p v-if="stagePrice" class="mt-5 text-xl font-semibold">{{ stagePrice }}<span class="ml-1 text-xs font-normal text-brand-900/65">/ personne</span></p>
         </div>
         <p v-else class="mt-6 rounded-xl border border-brand-950/10 p-4 text-sm leading-relaxed text-brand-900/70">Aucun départ annoncé pour le moment.</p>
-        <NuxtLink v-if="selectedStage" :to="`/stages-escalade/${selectedStage.slug}`" class="mt-6 inline-flex min-h-12 items-center justify-center gap-3 rounded-full bg-brand-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-800">
-          Découvrir ce stage<ArrowUpRightIcon class="size-4" aria-hidden="true" />
+        <NuxtLink v-if="selectedStage" :to="`/sorties-escalade/${selectedStage.slug}`" class="mt-6 inline-flex min-h-12 items-center justify-center gap-3 rounded-full bg-brand-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-800">
+          Découvrir cette sortie<ArrowUpRightIcon class="size-4" aria-hidden="true" />
         </NuxtLink>
       </div>
     </aside>

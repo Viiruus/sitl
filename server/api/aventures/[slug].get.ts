@@ -9,6 +9,7 @@ import {
 } from '~~/shared/utils/public-stage-sessions'
 
 export default defineEventHandler(async (event) => {
+  setHeader(event, 'Cache-Control', 'private, no-store')
   const db = await prisma()
   const slug = event.context.params?.slug
 
@@ -31,6 +32,7 @@ export default defineEventHandler(async (event) => {
           lastName: true,
           phoneNumber: true,
           department: true,
+          calendarConnection: { select: { id: true } },
           guideProfile: {
             select: {
               gender: true,
@@ -66,7 +68,7 @@ export default defineEventHandler(async (event) => {
     },
   })
 
-  if (!aventure) {
+  if (!aventure || (!aventure.estPublie && Number(session?.user?.id) !== aventure.guideId)) {
     throw createError({
       statusCode: 404,
       statusMessage: 'Aventure introuvable',
@@ -108,6 +110,8 @@ export default defineEventHandler(async (event) => {
     include: {
       guide: {
         select: {
+          id: true,
+          calendarConnection: { select: { id: true } },
           firstName: true,
           lastName: true,
           guideProfile: {
@@ -181,6 +185,10 @@ const mapListAventure = (a: any) => ({
   sousTitre: a.sousTitre,
   discipline: a.discipline,
   formule: a.formule,
+  offreType: a.offreType,
+  nombreSeances: a.nombreSeances,
+  periodeJours: a.periodeJours,
+  onDemandAvailable: Boolean(a.guide?.calendarConnection),
   lieuLabel: a.lieuLabel,
   latitude: a.latitude,
   longitude: a.longitude,
@@ -249,7 +257,7 @@ const mapDetailAventure = (a: any, bookedSessionIds: Set<number>) => ({
 
 const mapSessions = (sessions: any[], placesMax?: number | null, bookedSessionIds?: Set<number>) =>
   (sessions ?? [])
-    .filter((session: any) => isPublicFutureSession(session))
+    .filter((session: any) => ['OUVERT', 'COMPLET'].includes(session.statut) && isPublicFutureSession(session))
     .sort((s1: any, s2: any) => +s1.dateDebut - +s2.dateDebut)
     .map((session: any) => {
       const participantsCount = Array.isArray(session.reservations)
@@ -266,6 +274,7 @@ const mapSessions = (sessions: any[], placesMax?: number | null, bookedSessionId
         statut: session.statut,
         placesTotales: placesMax ?? session.placesTotales,
         participantsCount,
+        placesReservees: participantsCount ?? session.placesReservees,
         userIsBooked: bookedSessionIds?.has(session.id) ?? false,
       }
     })
@@ -273,7 +282,7 @@ const mapSessions = (sessions: any[], placesMax?: number | null, bookedSessionId
 const mapNextSession = (sessions: any[]) => {
   const thresholdMs = getPublicFutureSessionThreshold().getTime()
   const future = (sessions ?? [])
-    .filter((s: any) => s?.dateDebut)
+    .filter((s: any) => s?.dateDebut && ['OUVERT', 'COMPLET'].includes(s.statut))
     .map((s: any) => ({ ...s, _ts: new Date(s.dateDebut).getTime() }))
     .filter((s: any) => !Number.isNaN(s._ts) && s._ts >= thresholdMs)
     .sort((a: any, b: any) => a._ts - b._ts)
@@ -297,7 +306,7 @@ const isStageSoldOut = (sessions: any[], placesMax?: number | null) => {
 
   const upcoming = sessions.filter((session: any) => {
     const timestamp = session?.dateDebut ? new Date(session.dateDebut).getTime() : Number.NaN
-    return !Number.isNaN(timestamp) && timestamp >= thresholdMs
+    return ['OUVERT', 'COMPLET'].includes(session.statut) && !Number.isNaN(timestamp) && timestamp >= thresholdMs
   })
 
   if (!upcoming.length) return false

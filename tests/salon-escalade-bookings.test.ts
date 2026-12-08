@@ -36,6 +36,10 @@ before(async () => {
       (4, 1, 3, 'EN_ATTENTE', 1, 200, '2027-01-17T23:00:00Z', '2027-01-17T23:00:00Z'),
       (5, 2, 3, 'EN_ATTENTE', 1, 300, '2027-01-16T12:00:00Z', '2027-01-16T12:00:00Z');
   `)
+  sqlite.exec(`ALTER TABLE Aventure ADD COLUMN placesMin INTEGER DEFAULT 1;
+    ALTER TABLE Aventure ADD COLUMN offreType TEXT DEFAULT 'SORTIE';
+    ALTER TABLE Aventure ADD COLUMN nombreSeances INTEGER;
+    ALTER TABLE Aventure ADD COLUMN periodeJours INTEGER;`)
   sqlite.close()
   Object.assign(globalThis, {
     defineEventHandler: (handler: any) => handler,

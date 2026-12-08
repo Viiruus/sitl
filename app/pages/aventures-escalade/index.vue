@@ -3,7 +3,7 @@ const route = useRoute()
 
 await navigateTo(
   {
-    path: '/stages-escalade',
+    path: '/sorties-escalade',
     query: route.query,
     hash: route.hash,
   },

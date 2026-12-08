@@ -1,5 +1,4 @@
 import { buildGuideSlug } from "~~/shared/utils/guide-slug"
-import { getPublicFutureSessionThreshold } from "~~/shared/utils/public-stage-sessions"
 import { sanitizePublicImageUrl } from "./public-image"
 import { escaladeDepartmentEntries } from "~~/shared/data/escalade-departments"
 
@@ -21,7 +20,7 @@ export function getStaticSitemapUrls(): SitemapUrl[] {
       priority: 0.9,
     },
     {
-      loc: "/stages-escalade",
+      loc: "/sorties-escalade",
       lastmod,
       changefreq: "weekly",
       priority: 0.9,
@@ -115,16 +114,9 @@ export async function getGuideSitemapUrls(db: any): Promise<SitemapUrl[]> {
 }
 
 export async function getStageSitemapUrls(db: any): Promise<SitemapUrl[]> {
-  const publicFutureThreshold = getPublicFutureSessionThreshold()
-
   const stages = await db.aventure.findMany({
     where: {
       estPublie: true,
-      sessions: {
-        some: {
-          dateDebut: { gte: publicFutureThreshold },
-        },
-      },
     },
     select: {
       slug: true,
@@ -138,7 +130,7 @@ export async function getStageSitemapUrls(db: any): Promise<SitemapUrl[]> {
   return stages
     .filter((stage: any) => Boolean(stage.slug))
     .map((stage: any) => ({
-      loc: `/stages-escalade/${stage.slug}`,
+      loc: `/sorties-escalade/${stage.slug}`,
       lastmod: stage.updatedAt.toISOString(),
       changefreq: "weekly",
       priority: 0.8,

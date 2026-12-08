@@ -45,17 +45,17 @@ defineProps<{ phase: SalonOfferPhase }>()
             <p class="text-[10px] font-bold uppercase tracking-[0.18em]">L’offre spéciale Salon</p>
             <div class="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1">
               <p class="salon-discount whitespace-nowrap font-semibold leading-none tracking-[-0.08em]">−{{ SALON_ESCALADE_2027.discountPercent }}<span class="ml-1 text-[0.5em] tracking-tight">%</span></p>
-              <p class="text-lg font-semibold leading-snug">sur votre prochain<br />stage d’escalade</p>
+              <p class="text-lg font-semibold leading-snug">sur votre prochaine<br />sortie d’escalade</p>
             </div>
             <p class="mt-4 border-t border-brand-950/20 pt-4 text-sm leading-relaxed">
-              Inscrivez-vous à un stage <strong>du 15 au 17 janvier 2027</strong> pour bénéficier de la remise.
-              Les dates du stage restent au choix.
+              Inscrivez-vous à une sortie <strong>du 15 au 17 janvier 2027</strong> pour bénéficier de la remise.
+              Les dates de la sortie restent au choix.
             </p>
           </div>
 
           <div class="mt-7 flex flex-wrap items-center gap-x-6 gap-y-4">
-            <NuxtLink to="/stages-escalade" class="group inline-flex min-h-12 items-center justify-center gap-3 rounded-full bg-white px-6 py-3 text-sm font-bold text-brand-950 transition hover:bg-amber-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-300">
-              {{ phase === 'active' ? 'Choisir mon stage à −20 %' : 'Repérer mon prochain stage' }}
+            <NuxtLink to="/sorties-escalade" class="group inline-flex min-h-12 items-center justify-center gap-3 rounded-full bg-white px-6 py-3 text-sm font-bold text-brand-950 transition hover:bg-amber-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-300">
+              {{ phase === 'active' ? 'Choisir ma sortie à −20 %' : 'Repérer ma prochaine sortie' }}
               <ArrowUpRightIcon class="size-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transform-none" aria-hidden="true" />
             </NuxtLink>
             <a href="https://www.salon-escalade.com/visiter/billetterie/" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center gap-2 text-sm text-blue-100 underline decoration-white/30 underline-offset-4 transition hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-300">

@@ -39,7 +39,7 @@
                 </div>
                 <div class="mt-10 flex flex-wrap items-center gap-4">
                   <a href="#stages" class="rounded-md bg-secondaryBrand-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-secondaryBrand-900/20 hover:bg-secondaryBrand-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400">
-                    Découvrir les stages falaise
+                    Découvrir les sorties falaise
                   </a>
                   <a href="#valeurs" class="text-sm font-semibold text-secondaryBrand-100 hover:text-white">
                     En savoir plus <span aria-hidden="true">→</span>
@@ -120,7 +120,7 @@
             <div class="lg:col-span-5">
               <p class="text-base font-semibold text-brand-600">De la grimpe oui ! Mais...</p>
               <h2 class="mt-4 text-4xl font-semibold tracking-tight">Avant tout de l'humain et un accompagnement personnalisé</h2>
-              <p class="mt-6 text-lg text-gray-600">Chaque stage est limité en nombre de participant·es pour favoriser l'échange, s'adapter au niveau de chacun·e et créer des moments qui restent. J'amène le matériel commun, les idées de voies et surtout l'envie de partager.</p>
+              <p class="mt-6 text-lg text-gray-600">Chaque sortie est limitée en nombre de participant·es pour favoriser l'échange, s'adapter au niveau de chacun·e et créer des moments qui restent. J'amène le matériel commun, les idées de voies et surtout l'envie de partager.</p>
             </div>
             <div class="mt-12 lg:col-span-7 lg:mt-0">
               <dl class="grid grid-cols-1 gap-8 sm:grid-cols-2">
@@ -138,8 +138,8 @@
       <section id="stages" class="bg-brand-950 py-24 text-white sm:py-32">
         <div class="mx-auto max-w-7xl px-6 lg:px-8">
           <div class="max-w-2xl">
-            <p class="text-sm font-semibold text-secondaryBrand-200">Stages falaise</p>
-            <h2 class="mt-4 text-4xl font-semibold tracking-tight">Choisis le stage qui te correspond</h2>
+            <p class="text-sm font-semibold text-secondaryBrand-200">Sorties falaise</p>
+            <h2 class="mt-4 text-4xl font-semibold tracking-tight">Choisis la sortie qui te correspond</h2>
             <p class="mt-4 text-lg text-gray-300">Des spots iconiques, des petits groupes et un programme adapté à ton niveau pour progresser en extérieur.</p>
           </div>
           <div class="mt-16 grid grid-cols-1 gap-8 lg:grid-cols-3">
@@ -182,7 +182,7 @@
                 </span>
               </div>
               <span class="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-secondaryBrand-200">
-                Voir ce stage
+                Voir cette sortie
                 <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
                 </svg>
@@ -287,9 +287,9 @@ const benefits = [
 ]
 
 useSeoMeta({
-  title: 'Stage escalade en falaise (couenne) | Aventures encadrées',
+  title: 'Sortie d’escalade en falaise (couenne) | Aventures encadrées',
   description:
-    'Stages d’escalade en falaise pour progresser en escalade sportive, avec des moniteurs diplômés et des groupes motivés.',
+    'Sorties d’escalade en falaise pour progresser en escalade sportive, avec des moniteurs diplômés et des groupes motivés.',
   robots: 'noindex, nofollow',
 })
 </script>

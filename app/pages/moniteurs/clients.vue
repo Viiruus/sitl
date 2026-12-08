@@ -5,7 +5,7 @@ import GuideShell from '~/components/moniteurs/GuideShell.vue'
 definePageMeta({ middleware: 'guide-auth' })
 useSeoMeta({
   title: 'Mes clients',
-  description: 'Les profils et réservations des grimpeur·euse·s ayant réservé un stage avec toi.',
+  description: 'Les profils et réservations des grimpeur·euse·s ayant réservé une sortie avec toi.',
   robots: 'noindex, nofollow',
 })
 
@@ -63,7 +63,7 @@ const profileFields = [
   { key: 'multiAutonomy', label: 'Autonomie en grande voie' },
   { key: 'tradProtections', label: 'Protections maîtrisées en trad' },
   { key: 'tradMovingBelay', label: 'Assurage en mouvement en trad' },
-  { key: 'tripStyles', label: 'Préférences de voyage / stage' },
+  { key: 'tripStyles', label: 'Préférences de voyage / sortie' },
 ] as const
 const bookingLabels: Record<string, string> = { EN_ATTENTE: 'En attente', CONFIRMEE: 'Confirmée', ANNULEE: 'Annulée' }
 const formatDate = (value?: string | null) => {
@@ -94,7 +94,7 @@ const logout = async () => {
         <div class="max-w-2xl">
           <p class="text-xs font-semibold uppercase tracking-[0.3em] text-amber-700">Mon activité</p>
           <h1 class="mt-3 text-3xl font-semibold">Mes clients</h1>
-          <p class="mt-3 text-slate-600">Retrouve les grimpeur·euse·s qui ont réservé un stage avec toi, leurs coordonnées et leur profil de grimpe.</p>
+          <p class="mt-3 text-slate-600">Retrouve les grimpeur·euse·s qui ont réservé une sortie avec toi, leurs coordonnées et leur profil de grimpe.</p>
           <p class="mt-2 text-sm text-slate-500">L’historique inclut les réservations en attente, confirmées et annulées.</p>
         </div>
         <div v-if="!pending && !error" class="flex items-center gap-3 rounded-2xl bg-amber-50 px-5 py-4 text-amber-900 ring-1 ring-amber-200">
@@ -111,14 +111,14 @@ const logout = async () => {
         <button type="button" class="mt-4 rounded-xl border border-red-200 bg-white px-4 py-2 text-sm font-semibold hover:bg-red-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-700" @click="refresh()">Réessayer</button>
       </div>
       <div v-else-if="!clients.length" class="rounded-3xl border border-dashed border-slate-300 bg-white p-8 text-slate-600">
-        Tes clients apparaîtront ici dès qu’un·e grimpeur·euse réservera un stage avec toi.
+        Tes clients apparaîtront ici dès qu’un·e grimpeur·euse réservera une sortie avec toi.
       </div>
       <template v-else>
         <div class="rounded-2xl bg-white p-4 ring-1 ring-slate-200">
           <label for="client-search" class="block text-sm font-semibold text-slate-700">Rechercher un client</label>
           <div class="relative mt-2">
             <MagnifyingGlassIcon class="pointer-events-none absolute left-3 top-3 size-5 text-slate-400" aria-hidden="true" />
-            <input id="client-search" v-model="search" type="search" placeholder="Nom, e-mail, téléphone, département ou stage" class="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-sm focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-200" />
+            <input id="client-search" v-model="search" type="search" placeholder="Nom, e-mail, téléphone, département ou sortie" class="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-sm focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-200" />
           </div>
           <p role="status" class="mt-2 text-xs text-slate-500">{{ filteredClients.length }} sur {{ clients.length }} client{{ clients.length > 1 ? 's' : '' }}</p>
         </div>
@@ -168,7 +168,7 @@ const logout = async () => {
                   <table class="min-w-full divide-y divide-slate-200 text-sm">
                     <caption class="sr-only">Historique des réservations de {{ fullName(client) }} auprès de toi</caption>
                     <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
-                      <tr><th scope="col" class="px-4 py-3">Stage</th><th scope="col" class="px-4 py-3">Dates</th><th scope="col" class="px-4 py-3">Statut</th><th scope="col" class="px-4 py-3 text-right">Participants</th><th scope="col" class="px-4 py-3 text-right">Montant réservé</th></tr>
+                      <tr><th scope="col" class="px-4 py-3">Sortie</th><th scope="col" class="px-4 py-3">Dates</th><th scope="col" class="px-4 py-3">Statut</th><th scope="col" class="px-4 py-3 text-right">Participants</th><th scope="col" class="px-4 py-3 text-right">Montant réservé</th></tr>
                     </thead>
                     <tbody class="divide-y divide-slate-200">
                       <tr v-for="booking in client.bookings" :key="booking.id">

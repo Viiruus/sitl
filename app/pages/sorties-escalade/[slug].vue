@@ -4,10 +4,10 @@
 
     <!-- States -->
     <section
-      v-if="pending"
+      v-if="pending && !stage"
       class="mx-auto max-w-3xl px-6 py-32 text-center text-brand-100"
     >
-      Chargement de l'aventure...
+      Chargement de la sortie…
     </section>
 
     <section
@@ -15,10 +15,10 @@
       class="mx-auto max-w-3xl px-6 py-32 text-center text-brand-100"
     >
       <p class="text-lg font-semibold">
-        Impossible de trouver cette aventure.
+        Impossible de trouver cette sortie.
       </p>
       <NuxtLink
-        to="/stages-escalade"
+        to="/sorties-escalade"
         class="mt-4 inline-flex items-center gap-2 rounded-full border border-white/20 px-4 py-2 text-sm font-semibold text-white"
       >
         Revenir aux aventures
@@ -119,7 +119,7 @@
                 <div class="pt-4 flex flex-wrap gap-3">
                   <div class="inline-flex items-center gap-2 rounded-full bg-brand-900/70 px-3 py-2 text-sm text-white ring-1 ring-white/10">
                     <span class="text-[10px] uppercase tracking-[0.25em] text-secondaryBrand-200/90">Durée</span>
-                    <span class="font-semibold">{{ formatDurationDays(stage.jours) }}</span>
+                    <span class="font-semibold">{{ stage.offreType === 'FORFAIT' ? `Forfait ${stage.nombreSeances} séances · ${formatDurationDays(stage.jours)} par séance` : formatDurationDays(stage.jours) }}</span>
                   </div>
                   <div class="inline-flex items-center gap-2 rounded-full bg-brand-900/70 px-3 py-2 text-sm text-white ring-1 ring-white/10">
                     <span class="text-[10px] uppercase tracking-[0.25em] text-secondaryBrand-200/90">Niveau</span>
@@ -138,7 +138,7 @@
                   </div>
                   <div class="inline-flex items-center gap-2 rounded-full bg-brand-900/70 px-3 py-2 text-sm text-white ring-1 ring-white/10">
                     <span class="text-[10px] uppercase tracking-[0.25em] text-secondaryBrand-200/90">Tarif / pers</span>
-                    <span class="font-semibold">{{ stage.prixParPersonne }} €</span>
+                    <span class="font-semibold">{{ stage.prixParPersonne }} € / pers.{{ stage.offreType === 'FORFAIT' ? ' · forfait complet' : '' }}</span>
                   </div>
                 </div>
 
@@ -156,7 +156,7 @@
                 <div class="flex items-stretch justify-between gap-4">
                   <div class="min-w-0 space-y-3">
                     <p class="text-[11px] font-semibold uppercase tracking-[0.3em] text-secondaryBrand-200">
-                      {{ guideRoleLabelCapitalized }} du stage
+                      {{ guideRoleLabelCapitalized }} de la sortie
                     </p>
                     <div class="flex min-w-0 items-center gap-4">
                       <div
@@ -446,7 +446,7 @@
                       </span>
                       <span class="min-w-0">
                         <span class="block text-sm leading-5">
-                          <strong>Besoin de matos ?</strong> Profite des prix imbattables de notre partenaire 4c+ et bénéficie d'un code de réduction en t'inscrivant au stage.
+                          <strong>Besoin de matos ?</strong> Profite des prix imbattables de notre partenaire 4c+ et bénéficie d'un code de réduction en t'inscrivant à la sortie.
                         </span>
                         <span class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-secondaryBrand-600 transition group-hover:text-secondaryBrand-500">
                           Découvrir le matériel d’escalade
@@ -572,8 +572,8 @@
                         Conditions générales de vente
                       </h3>
                       <p class="mt-2 text-sm text-brand-100/80">
-                        Ces CGV s’appliquent au stage tel qu’il est présenté sur cette fiche. Les variables entre crochets
-                        correspondent aux informations du stage automatiquement injectées. Les variables entre accolades
+                        Ces CGV s’appliquent à la sortie tel qu’il est présenté sur cette fiche. Les variables entre crochets
+                        correspondent aux informations de la sortie automatiquement injectées. Les variables entre accolades
                         correspondent aux informations globales du moniteur et restent visibles si elles n’ont pas encore été complétées.
                       </p>
                     </div>
@@ -641,7 +641,7 @@
                   <p class="mt-1 text-sm text-gray-600" v-if="hasSessions">
                     Choisis le ou les créneaux qui te conviennent le mieux.
                     <br/>
-                    Le moniteur de la Brigade du kiff te recontacte pour organiser le stage.
+                    Le moniteur de la Brigade du kiff te recontacte pour organiser la sortie.
                   </p>
                   <p
                     v-if="stage?.placesMin > 0"
@@ -662,7 +662,7 @@
                     <template v-if="hasSessions">
                     <div class="space-y-3">
                       <p class="text-xs font-medium text-gray-700">
-                        Dates disponibles
+                        Les prochains départs
                       </p>
                       <div class="space-y-3" v-if="availableSessions.length">
                         <label
@@ -694,20 +694,21 @@
                               >
                                 {{
                                   isSessionFull(session)
-                                    ? 'Session complète'
+                                    ? 'Départ complet'
                                     : `${sessionRemainingPlaces(session)} places restantes`
                                 }}
                               </p>
+                              <p class="text-xs font-semibold text-amber-800">{{ departureProgress(session.participantsCount ?? session.placesReservees ?? 0, stage.placesMin) }}</p>
                               <p
                                 v-if="session.userIsBooked && session.statut !== 'ANNULE'"
                                 class="text-xs font-semibold text-emerald-600"
                               >
-                                Tu t’es déjà positionné·e sur cette date
+                                Tu as déjà réservé ce départ
                               </p>
                             </div>
                           </label>
                         <p v-if="!availableSessions.length" class="text-sm text-gray-500">
-                          Il n’y a pas encore de date proposée pour ce stage. Indique nous le créneau sur lequel tu es disponible !
+                          Choisis ci-dessous un créneau disponible dans l’agenda du moniteur.
                         </p>
                       </div>
                       </div>
@@ -730,7 +731,7 @@
                           Déjà positionné·e dessus
                         </span>
                         <span v-else>
-                          Je m’inscris !
+                          Réserver ma sortie
                         </span>
                         <svg
                           class="h-4 w-4"
@@ -749,156 +750,17 @@
                     </template>
                     <template v-else>
                       <p class="text-sm text-gray-500">
-                        Il n’y a pas encore de date proposée pour ce stage. Indique nous le créneau sur lequel tu es disponible !
+                        Choisis ci-dessous un créneau disponible dans l’agenda du moniteur.
                       </p>
                     </template>
                   </div>
-                  <details
-                    v-if="hasSessions"
-                    class="mt-8 rounded-2xl border border-gray-200 bg-gray-50 p-4 text-sm text-gray-700"
-                    :open="suggestionDetailsOpen"
-                    @toggle="onSuggestionToggle"
-                  >
-                    <summary class="flex cursor-pointer items-center justify-between gap-3 text-left">
-                      <div>
-                        <p class="font-semibold text-gray-900">
-                          Aucune de ces dates ne colle ?
-                        </p>
-                        <p class="text-xs text-gray-500">
-                          Propose un créneau : on regroupe les grimpeurs dispos et on te recontacte.
-                        </p>
-                      </div>
-                      <svg
-                        class="h-5 w-5 text-gray-500 transition"
-                        :class="suggestionDetailsOpen ? 'rotate-180' : ''"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.5"
-                      >
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" />
-                      </svg>
-                    </summary>
-
-                    <div v-show="suggestionDetailsOpen" class="mt-4 space-y-3">
-                      <div>
-                        <label class="text-[11px] font-semibold uppercase tracking-[0.3em] text-gray-500">
-                          Intervalle de dates
-                        </label>
-                        <ClientOnly>
-                          <VueDatePicker
-                            v-model="datePickerModel"
-                            range
-                            :enable-time-picker="false"
-                            :min-date="new Date()"
-                            :locale="datePickerLocale"
-                            :formats="datePickerFormats"
-                            placeholder="JJ/MM/AAAA → JJ/MM/AAAA"
-                            :teleport="true"
-                            :disabled="suggestionLoading"
-                            class="mt-2"
-                            input-class-name="w-full rounded-2xl border border-gray-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/40"
-                          />
-                        </ClientOnly>
-                        <p class="text-[11px] text-gray-400">
-                          Choisis une date de début et, si besoin, une date de fin.
-                        </p>
-                      </div>
-                      <div>
-                        <label class="text-[11px] font-semibold uppercase tracking-[0.3em] text-gray-500">
-                          Message pour le moniteur
-                        </label>
-                        <textarea
-                          rows="3"
-                          class="mt-1 w-full rounded-2xl border border-gray-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/40"
-                          placeholder="Ex: dispo le week-end, on est déjà 3 personnes motivées..."
-                          v-model="customComment"
-                          :disabled="suggestionLoading"
-                        />
-                      </div>
-                      <p v-if="suggestionError" class="rounded-md bg-red-50 px-3 py-2 text-xs text-red-700">
-                        {{ suggestionError }}
-                      </p>
-                      <p v-if="suggestionSuccess" class="rounded-md bg-green-50 px-3 py-2 text-xs text-green-700">
-                        {{ suggestionSuccess }}
-                      </p>
-                      <button
-                        type="button"
-                        class="inline-flex w-full items-center justify-center gap-2 rounded-full bg-secondaryBrand-500/90 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-white shadow-lg shadow-secondaryBrand-900/30 transition hover:bg-secondaryBrand-400 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400"
-                        :disabled="suggestionLoading || !suggestionRange.start"
-                        @click="handleSuggestionClick"
-                      >
-                        <span v-if="suggestionLoading">Envoi en cours...</span>
-                        <span v-else>Je propose ce créneau</span>
-                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M8 5l8 7-8 7" />
-                        </svg>
-                      </button>
-                    </div>
-                  </details>
-                  <div
-                    v-else
-                    class="mt-8 space-y-3 rounded-2xl border border-gray-200 bg-gray-50 p-4 text-sm text-gray-700"
-                  >
-                    <div>
-                      <label class="text-[11px] font-semibold uppercase tracking-[0.3em] text-gray-500">
-                        Intervalle de dates
-                      </label>
-                      <ClientOnly>
-                        <VueDatePicker
-                          v-model="datePickerModel"
-                          range
-                          :enable-time-picker="false"
-                          :min-date="new Date()"
-                          :locale="datePickerLocale"
-                          :formats="datePickerFormats"
-                          placeholder="JJ/MM/AAAA → JJ/MM/AAAA"
-                          :teleport="true"
-                          :disabled="suggestionLoading"
-                          class="mt-2"
-                          input-class-name="w-full rounded-2xl border border-gray-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/40"
-                        />
-                      </ClientOnly>
-                      <p class="text-[11px] text-gray-400">
-                        Choisis une date de début et, si besoin, une date de fin.
-                      </p>
-                    </div>
-                    <div>
-                      <label class="text-[11px] font-semibold uppercase tracking-[0.3em] text-gray-500">
-                        Message pour le moniteur
-                      </label>
-                      <textarea
-                        rows="3"
-                        class="mt-1 w-full rounded-2xl border border-gray-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/40"
-                        placeholder="Ex: dispo le week-end, on est déjà 3 personnes motivées..."
-                        v-model="customComment"
-                        :disabled="suggestionLoading"
-                      />
-                    </div>
-                    <p v-if="suggestionError" class="rounded-md bg-red-50 px-3 py-2 text-xs text-red-700">
-                      {{ suggestionError }}
-                    </p>
-                    <p v-if="suggestionSuccess" class="rounded-md bg-green-50 px-3 py-2 text-xs text-green-700">
-                      {{ suggestionSuccess }}
-                    </p>
-                    <button
-                      type="button"
-                      class="inline-flex w-full items-center justify-center gap-2 rounded-full bg-secondaryBrand-500/90 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-white shadow-lg shadow-secondaryBrand-900/30 transition hover:bg-secondaryBrand-400 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400"
-                      :disabled="suggestionLoading || !suggestionRange.start"
-                      @click="handleSuggestionClick"
-                    >
-                      <span v-if="suggestionLoading">Envoi en cours...</span>
-                      <span v-else>Je propose ce créneau</span>
-                      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 5l8 7-8 7" />
-                      </svg>
-                    </button>
-                  </div>
+                  <p v-if="stage.offreType === 'FORFAIT'" class="mt-4 text-sm text-gray-700">{{ stage.nombreSeances }} séances sur {{ stage.periodeJours }} jours à partir de la première séance. L’inscription couvre le forfait complet ; les séances suivantes sont organisées avec le moniteur sur WhatsApp.</p>
+                  <OnDemandBooking v-if="stage" :outing="stage" @booked="refreshOuting()" />
                   <p class="mt-6 text-[11px] leading-relaxed text-gray-500">
-                    Ce stage est proposé, organisé et encadré par {{ guideFullName || guideRoleWithArticle }} (DE Escalade), titulaire du diplôme d'État.
+                    Cette sortie est proposée, organisée et encadrée par {{ guideFullName || guideRoleWithArticle }} (DE Escalade), titulaire du diplôme d'État.
                     <br/>
                     Brigade du kiff agit uniquement comme plateforme de mise en relation et n’est pas partie au contrat d’encadrement. Conditions, annulation,
-                    responsabilité et facturation relèvent de l’organisateur ou de l’organisatrice du stage.
+                    responsabilité et facturation relèvent de l’organisateur ou de l’organisatrice de la sortie.
                   </p>
                 </div>
               </aside>
@@ -918,7 +780,7 @@
               Autres aventures qui peuvent te plaire
             </h2>
             <NuxtLink
-              to="/stages-escalade"
+              to="/sorties-escalade"
               class="text-sm font-semibold text-secondaryBrand-300 hover:text-secondaryBrand-200"
             >
               Voir toutes les aventures →
@@ -929,7 +791,7 @@
             <NuxtLink
               v-for="s in filteredOtherStages"
               :key="s.id"
-              :to="`/stages-escalade/${s.slug}`"
+              :to="`/sorties-escalade/${s.slug}`"
               class="group flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-white/5 shadow-2xl shadow-black/40 ring-1 ring-white/10 transition hover:-translate-y-1"
             >
               <div>{{ s.value?.sessions }}</div>
@@ -1042,7 +904,7 @@
                 Inscription
               </p>
               <h3 class="mt-2 text-xl font-semibold">
-                Ta demande a été prise en compte
+                Ta réservation est enregistrée
               </h3>
               <p class="mt-2 text-sm text-brand-100/85">
                 {{ bookingSuccess }}
@@ -1227,12 +1089,11 @@
 </template>
 
 <script setup lang="ts">
-import { VueDatePicker } from '@vuepic/vue-datepicker'
-import { fr as dateFnsFr } from 'date-fns/locale'
 import {
   buildDefaultGuideStageTerms,
   replaceGuideStageTermsVariables,
 } from '~~/shared/constants/guide-stage-terms'
+import { departureProgress } from '~~/shared/utils/outing-availability'
 import { formatDurationDays, formatSessionRangeLabel } from '~~/shared/utils/aventure-schedule'
 import { getGuideRoleLabel, getGuideRoleLabelWithArticle } from '~~/shared/utils/guide-gender'
 import {
@@ -1242,12 +1103,11 @@ import {
 import { disciplineHubPath } from '~~/shared/utils/seo-hubs'
 import { resolvePublicSiteUrl } from '~~/shared/utils/site-url'
 import { buildStoredSrcset, normalizeStoredVariants, resolveStoredImageSrc } from '~/composables/useStoredImageVariants'
-import '@vuepic/vue-datepicker/dist/main.css'
 const route = useRoute()
 const slug = route.params.slug as string
 const runtimeConfig = useRuntimeConfig()
 
-const { data, pending, error } = await useFetch(`/api/aventures/${slug}`)
+const { data, pending, error, refresh: refreshOuting } = await useFetch(`/api/aventures/${slug}`)
 
 const stage = computed(() => data.value?.aventure)
 const stageTitle = computed(() => stage.value?.titre || 'Aventure')
@@ -1264,7 +1124,7 @@ const filteredOtherStages = computed(() => {
   return list
     .filter((a: any) => {
       if (a.nextDate) return a.nextDate >= thresholdMs
-      return false
+      return true
     })
     .sort((a: any, b: any) => {
       if (a.nextDate && b.nextDate) return a.nextDate - b.nextDate
@@ -1381,7 +1241,7 @@ const galerieImages = computed(() => {
       ? [{
           id: 'cover',
           url: coverUrl,
-          alt: stage.value?.titre || 'Photo principale du stage',
+          alt: stage.value?.titre || 'Photo principale de la sortie',
           variants: stage.value?.coverImageVariants || [],
         }]
       : []),
@@ -1765,31 +1625,6 @@ const shareError = ref('')
 const pendingBookingHandled = ref(false)
 const pendingBookingKey = 'bdk_pending_booking'
 const pendingBookingIntentKey = 'bdk_pending_booking_intent'
-const customComment = ref('')
-const customDateRange = ref<[Date | null, Date | null]>([null, null])
-const datePickerModel = computed<[Date | null, Date | null] | null>({
-  get() {
-    const [start, end] = customDateRange.value
-    return start || end ? customDateRange.value : null
-  },
-  set(value) {
-    if (Array.isArray(value)) {
-      customDateRange.value = [value[0] ?? null, value[1] ?? null]
-      return
-    }
-    customDateRange.value = [value ?? null, null]
-  },
-})
-const datePickerLocale = dateFnsFr
-const datePickerFormats = {
-  input: 'dd/MM/yyyy',
-  preview: 'dd/MM/yyyy',
-}
-const suggestionDetailsOpen = ref(false)
-const suggestionLoading = ref(false)
-const suggestionError = ref<string | null>(null)
-const suggestionSuccess = ref<string | null>(null)
-
 const availableSessions = computed(() => {
   const thresholdMs = getPublicFutureSessionThresholdMs()
   return (stage.value?.sessions || []).filter((s: any) => {
@@ -1877,20 +1712,6 @@ const allSelectedAlreadyInterested = computed(() => {
   return selectedSessions.value.every((s: any) => s?.userIsBooked)
 })
 
-const suggestionRange = computed(() => {
-  const [startDate, endDate] = customDateRange.value || [null, null]
-  const start = startDate ? formatInputDate(startDate) : ''
-  const end = endDate ? formatInputDate(endDate) : ''
-  return { start, end }
-})
-
-const formatInputDate = (value: Date) => {
-  const year = value.getFullYear()
-  const month = String(value.getMonth() + 1).padStart(2, '0')
-  const day = String(value.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
-
 // pré-sélection de la première session
 watch(
   () => stage.value?.sessions,
@@ -1904,11 +1725,6 @@ watch(
   },
   { immediate: true },
 )
-
-const onSuggestionToggle = (event: Event) => {
-  const target = event.target as HTMLDetailsElement | undefined
-  suggestionDetailsOpen.value = target?.open ?? false
-}
 
 const storePendingBooking = () => {
   if (typeof window === 'undefined') return
@@ -1972,7 +1788,7 @@ const closeBookingModal = () => {
 }
 
 const shareStage = async () => {
-  const path = `/stages-escalade/${slug}`
+  const path = `/sorties-escalade/${slug}`
   const origin = typeof window !== 'undefined' ? window.location.origin : ''
   const url = origin ? `${origin}${path}` : path
   shareMessage.value = ''
@@ -2052,7 +1868,7 @@ const handleInterestClick = async () => {
     }
 
     bookingSuccess.value =
-      `${guideRoleWithArticle.value.charAt(0).toUpperCase()}${guideRoleWithArticle.value.slice(1)} va te contacter directement via WhatsApp pour finaliser l’organisation du stage. \nEn attendant, on s’entraine et on se repose !`
+      `${guideRoleWithArticle.value.charAt(0).toUpperCase()}${guideRoleWithArticle.value.slice(1)} va te contacter directement via WhatsApp pour finaliser l’organisation de la sortie. \nEn attendant, on s’entraine et on se repose !`
     showBookingModal.value = true
   } catch (err: any) {
     const message =
@@ -2073,53 +1889,6 @@ watch(
   { immediate: true },
 )
 
-const handleSuggestionClick = async () => {
-  suggestionError.value = null
-  suggestionSuccess.value = null
-
-  const { start, end } = suggestionRange.value
-  if (!start) {
-    suggestionError.value = 'Merci de sélectionner au moins une date valide.'
-    return
-  }
-
-  if (!isClimber.value) {
-    const redirect = encodeURIComponent(route.fullPath)
-    await router.push(`/login?redirect=${redirect}`)
-    return
-  }
-
-  suggestionLoading.value = true
-  try {
-    const body: { startDate: string; endDate?: string; comment?: string } = {
-      startDate: start,
-    }
-    if (end) body.endDate = end
-    if (customComment.value) body.comment = customComment.value
-
-    const res = await $fetch<{
-      suggestion: any
-      message: string
-    }>(`/api/aventures/${slug}/suggestions`, {
-      method: 'POST',
-      body,
-    })
-
-    suggestionSuccess.value =
-      res.message || 'Merci ! Nous avons noté tes disponibilités.'
-    customDateRange.value = [null, null]
-    customComment.value = ''
-  } catch (err: any) {
-    suggestionError.value =
-      err?.data?.statusMessage ||
-      err?.data?.message ||
-      'Impossible de soumettre ta proposition.'
-  } finally {
-    suggestionLoading.value = false
-  }
-}
-
-
 const seoTitle = computed(() => stage.value?.titre || 'Aventure escalade')
 const truncateSeo = (value: string, limit = 155) => {
   if (value.length <= limit) return value
@@ -2131,7 +1900,7 @@ const seoDescription = computed(() => {
     stage.value?.sousTitre ||
     resumeCeQuiTattend.value ||
     stage.value?.pointsLocaux ||
-    'Des stages d’escalade outdoor pour progresser avec des moniteurs locaux.'
+    'Des sorties escalade pour progresser avec des moniteurs locaux.'
   return truncateSeo(source)
 })
 const seoImage = computed(() => normalizeImagePath(stage.value?.coverImageUrl) || undefined)
@@ -2145,17 +1914,17 @@ const homeUrl = computed(() => {
 })
 const stagesIndexUrl = computed(() => {
   try {
-    return new URL('/stages-escalade', siteBaseUrl.value).toString()
+    return new URL('/sorties-escalade', siteBaseUrl.value).toString()
   } catch {
-    return '/stages-escalade'
+    return '/sorties-escalade'
   }
 })
 const stageCanonicalUrl = computed(() => {
   const canonicalSlug = stage.value?.slug || slug
   try {
-    return new URL(`/stages-escalade/${canonicalSlug}`, siteBaseUrl.value).toString()
+    return new URL(`/sorties-escalade/${canonicalSlug}`, siteBaseUrl.value).toString()
   } catch {
-    return `/stages-escalade/${canonicalSlug}`
+    return `/sorties-escalade/${canonicalSlug}`
   }
 })
 
@@ -2312,7 +2081,7 @@ const breadcrumbStructuredData = computed(() => {
       {
         '@type': 'ListItem',
         position: 2,
-        name: 'Stages d’escalade',
+        name: 'Sorties d’escalade',
         item: stagesIndexUrl.value,
       },
       {
@@ -2326,7 +2095,7 @@ const breadcrumbStructuredData = computed(() => {
 })
 
 useHead(() => ({
-  titleTemplate: '%s | Brigade du kiff — Stages d’escalade',
+  titleTemplate: '%s | Brigade du kiff — Sorties d’escalade',
   link: stage.value
     ? [
         {

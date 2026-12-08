@@ -35,8 +35,8 @@ const structuredData = computed(() => {
     },
     {
       id: `${canonicalUrl.value}#stages`,
-      name: `Stages d’escalade ${department.value.location} et à proximité`,
-      items: localStages.value.map(stage => ({ name: stage.titre, url: `${siteBaseUrl}/stages-escalade/${stage.slug}` })),
+      name: `Sorties d’escalade ${department.value.location} et à proximité`,
+      items: localStages.value.map(stage => ({ name: stage.titre, url: `${siteBaseUrl}/sorties-escalade/${stage.slug}` })),
     },
   ].filter(list => list.items.length > 0)
   return {
@@ -88,7 +88,7 @@ useSeoMeta({
             <p class="max-w-3xl text-base leading-7 text-brand-100/85 sm:text-lg sm:leading-8">{{ content.hero.intro }}</p>
             <div class="flex flex-wrap items-center gap-4 pt-2">
               <a href="#moniteurs-locaux" class="inline-flex items-center justify-center gap-2 rounded-full bg-secondaryBrand-500 px-6 py-3 text-sm font-semibold text-white transition hover:bg-secondaryBrand-400 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondaryBrand-300">Les moniteurs locaux <span aria-hidden="true">→</span></a>
-              <a href="#stages" class="inline-flex items-center justify-center rounded-full border border-white/25 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">Les stages à venir</a>
+              <a href="#stages" class="inline-flex items-center justify-center rounded-full border border-white/25 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">Les sorties à venir</a>
               <a href="#carte" class="text-sm font-semibold text-brand-100 transition hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">Voir la carte <span aria-hidden="true">↗</span></a>
             </div>
           </div>
@@ -128,7 +128,7 @@ useSeoMeta({
               </div>
               <ul v-else role="list" class="grid w-full justify-self-end gap-6" :class="localGuides.length === 1 ? 'max-w-sm' : localGuides.length === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'">
                 <li v-for="guide in prioritizedGuides" :key="guide.id">
-                  <GuideCard :moniteur="guide" empty-stage-label="Aucun stage local annoncé" :image-sizes="localGuides.length === 1 ? '(min-width: 432px) 352px, calc(100vw - 80px)' : '(min-width: 1280px) 280px, (min-width: 1024px) 30vw, (min-width: 640px) 45vw, 100vw'" />
+                  <GuideCard :moniteur="guide" empty-stage-label="Aucune sortie locale annoncée" :image-sizes="localGuides.length === 1 ? '(min-width: 432px) 352px, calc(100vw - 80px)' : '(min-width: 1280px) 280px, (min-width: 1024px) 30vw, (min-width: 640px) 45vw, 100vw'" />
                 </li>
               </ul>
             </div>
@@ -140,11 +140,11 @@ useSeoMeta({
               <h2 id="stages-title" class="mt-3 text-3xl font-semibold tracking-tight text-pretty sm:text-4xl">{{ content.stagesTitle }}</h2>
               <p class="mt-5 text-base leading-7 text-brand-100/80">{{ content.stagesIntro }}</p>
             </div>
-            <div v-if="pendingStages" class="text-sm text-brand-100/70" role="status">Chargement des stages…</div>
-            <div v-else-if="stagesError" class="rounded-2xl border border-white/15 p-8 text-brand-100/80" role="status">Les stages ne sont pas disponibles pour le moment. Tu peux contacter un moniteur depuis son profil.</div>
+            <div v-if="pendingStages" class="text-sm text-brand-100/70" role="status">Chargement des sorties…</div>
+            <div v-else-if="stagesError" class="rounded-2xl border border-white/15 p-8 text-brand-100/80" role="status">Les sorties ne sont pas disponibles pour le moment. Tu peux contacter un moniteur depuis son profil.</div>
             <div v-else-if="!localStages.length" class="rounded-2xl border border-dashed border-white/15 p-8">
               <h3 class="text-xl font-semibold">Et si tu choisissais tes propres dates ?</h3>
-              <p class="mt-3 text-sm leading-6 text-brand-100/80">Aucun stage à venir n’est annoncé {{ department.location }} ou à proximité pour le moment. Échange avec un moniteur local pour préparer une sortie privée selon tes envies et tes dates.</p>
+              <p class="mt-3 text-sm leading-6 text-brand-100/80">Aucune sortie à venir n’est annoncée {{ department.location }} ou à proximité pour le moment. Échange avec un moniteur local pour préparer une sortie privée selon tes envies et tes dates.</p>
               <a href="#moniteurs-locaux" class="mt-5 inline-flex text-sm font-semibold text-secondaryBrand-200 hover:text-white">Les moniteurs locaux <span aria-hidden="true" class="ml-2">→</span></a>
             </div>
             <div v-else class="grid gap-6 lg:grid-cols-2 lg:gap-8">
@@ -156,7 +156,7 @@ useSeoMeta({
             <div class="max-w-3xl">
               <p class="text-sm font-semibold uppercase tracking-[0.3em] text-secondaryBrand-300">Les lieux de ta prochaine aventure</p>
               <h2 id="carte-title" class="mt-3 text-3xl font-semibold tracking-tight text-pretty sm:text-4xl">La carte de l’escalade {{ department.location }}</h2>
-              <p class="mt-5 text-base leading-7 text-brand-100/80">Situe les camps de base des moniteurs et les lieux des stages. Clique sur un repère pour découvrir le profil ou le programme.</p>
+              <p class="mt-5 text-base leading-7 text-brand-100/80">Situe les camps de base des moniteurs et les lieux des sorties. Clique sur un repère pour découvrir le profil ou le programme.</p>
             </div>
             <DepartmentLocationsMap :department-code="content.code" :guides="localGuides" :stages="localStages" />
           </section>

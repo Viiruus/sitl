@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import GuideShell from '~/components/moniteurs/GuideShell.vue'
+import { departureProgress } from '~~/shared/utils/outing-availability'
 import {
   computeSessionEndFromDuration,
   formatDurationDays,
@@ -42,7 +43,7 @@ const sessionActionError = ref<string | null>(null)
 const sessionActionSuccess = ref<string | null>(null)
 useSeoMeta(() => ({
   title: aventure.value?.titre ? `Inscriptions : ${aventure.value.titre}` : 'Inscriptions aventure',
-  description: 'Gère les réservations et contacts pour cette aventure.',
+  description: 'Gère les réservations et contacts pour cette sortie.',
   robots: 'noindex, nofollow',
 }))
 
@@ -174,6 +175,9 @@ const saveSession = async (group: { session: any; bookings: any[] }) => {
   }
 }
 
+const activeParticipants = (group: { bookings: any[] }) => group.bookings.reduce((count, booking) => count + (booking.statut !== 'ANNULEE' ? booking.participants || 1 : 0), 0)
+const hasActiveBookings = (group: { bookings: any[] }) => group.bookings.some(booking => booking.statut !== 'ANNULEE')
+
 const deleteSession = async (group: { session: any; bookings: any[] }) => {
   const sessionId = Number(group?.session?.id)
   if (!Number.isInteger(sessionId) || sessionId <= 0) return
@@ -182,7 +186,7 @@ const deleteSession = async (group: { session: any; bookings: any[] }) => {
   sessionActionError.value = null
   sessionActionSuccess.value = null
 
-  if (group.bookings.length > 0) {
+  if (hasActiveBookings(group)) {
     sessionActionError.value = 'Impossible de supprimer une session qui contient déjà des inscrits.'
     return
   }
@@ -198,9 +202,7 @@ const deleteSession = async (group: { session: any; bookings: any[] }) => {
     const response: any = await $fetch(`/api/guides/aventures/${slug.value}/sessions/${sessionId}`, {
       method: 'DELETE',
     })
-    sessionActionSuccess.value = response?.unpublishedAventure
-      ? 'Session supprimée. Le stage a été dépublié car il ne reste plus aucune session.'
-      : 'Session supprimée.'
+    sessionActionSuccess.value = 'Départ supprimé. La sortie reste publiée et sera proposée à la demande sans prochain départ.'
     await refresh()
   } catch (error: any) {
     sessionActionError.value = error?.data?.message || 'Impossible de supprimer cette session.'
@@ -220,7 +222,7 @@ const deleteSession = async (group: { session: any; bookings: any[] }) => {
             <h1 class="text-3xl font-semibold">
               {{ aventure?.titre || 'Inscriptions' }}
             </h1>
-            <p class="text-sm text-slate-600">Gère les réservations pour cette aventure.</p>
+            <p class="text-sm text-slate-600">Gère les réservations pour cette sortie.</p>
           </div>
           <NuxtLink
             to="/moniteurs/aventures"
@@ -238,7 +240,7 @@ const deleteSession = async (group: { session: any; bookings: any[] }) => {
         Impossible de charger les inscriptions.
       </div>
       <div v-else-if="!sessions.length" class="mt-6 rounded-2xl border border-dashed border-slate-200 p-8 text-slate-600">
-        Aucune session planifiée pour cette aventure.
+        Aucune session planifiée pour cette sortie.
       </div>
       <div v-else class="mt-6 space-y-6">
         <div v-if="sessionActionSuccess" class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700">
@@ -258,6 +260,8 @@ const deleteSession = async (group: { session: any; bookings: any[] }) => {
               <h2 class="text-lg font-semibold text-slate-900">
                 {{ formatPeriod(group.session.dateDebut, group.session.dateFin) }}
               </h2>
+              <p v-if="group.session.statut === 'ANNULE'" class="mt-1 text-xs text-slate-500">Départ supprimé · historique conservé</p>
+              <p v-else class="mt-1 text-xs text-amber-800">{{ activeParticipants(group) }} inscrit(s) · {{ departureProgress(activeParticipants(group), aventure?.placesMin || 1) }}</p>
             </div>
             <div class="flex flex-wrap items-center gap-3 sm:justify-end">
               <span class="text-sm text-slate-500">
@@ -266,7 +270,7 @@ const deleteSession = async (group: { session: any; bookings: any[] }) => {
               <button
                 type="button"
                 class="inline-flex items-center justify-center rounded-full border border-amber-200 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-amber-700 transition hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-60"
-                :disabled="deletingSessionIds[group.session.id] || savingSessionIds[group.session.id]"
+                :disabled="deletingSessionIds[group.session.id] || savingSessionIds[group.session.id] || group.session.statut === 'ANNULE'"
                 @click="openEditSession(group)"
               >
                 Modifier la session
@@ -274,7 +278,7 @@ const deleteSession = async (group: { session: any; bookings: any[] }) => {
               <button
                 type="button"
                 class="inline-flex items-center justify-center rounded-full border border-red-200 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
-                :disabled="deletingSessionIds[group.session.id] || savingSessionIds[group.session.id] || group.bookings.length > 0"
+                :disabled="deletingSessionIds[group.session.id] || savingSessionIds[group.session.id] || hasActiveBookings(group) || group.session.statut === 'ANNULE'"
                 @click="deleteSession(group)"
               >
                 <span
@@ -293,7 +297,7 @@ const deleteSession = async (group: { session: any; bookings: any[] }) => {
               <div>
                 <p class="text-sm font-semibold text-amber-700">Modifier les dates</p>
                 <p class="text-xs text-slate-500">
-                  Cette aventure dure {{ formatDurationDays(aventure?.jours || 1) }}. Les inscrits restent rattachés à cette session.
+                  Cette sortie dure {{ formatDurationDays(aventure?.jours || 1) }}. Les inscrits restent rattachés à cette session.
                 </p>
               </div>
               <button
@@ -326,7 +330,7 @@ const deleteSession = async (group: { session: any; bookings: any[] }) => {
                 </select>
               </div>
               <div class="space-y-1">
-                <label class="text-[11px] uppercase tracking-[0.3em] text-slate-500">Date fin</label>
+                <label class="text-[11px] uppercase tracking-[0.3em] text-slate-500">{{ aventure?.offreType === 'FORFAIT' ? 'Fin de la première séance' : 'Date de fin' }}</label>
                 <input
                   :value="ensureEditingSessionForm(group).dateFin"
                   type="date"

@@ -30,7 +30,7 @@ export type DepartmentLandingContent = {
 export const departmentLandings: DepartmentLandingContent[] = [
   {
     code: '05',
-    seoTitle: 'Escalade dans les Hautes-Alpes : Briançon, stages & moniteurs',
+    seoTitle: 'Escalade dans les Hautes-Alpes : Briançon, sorties & moniteurs',
     seoDescription: 'Prépare ta sortie d’escalade autour de Briançon, à Ailefroide ou dans les Hautes-Alpes : moniteurs locaux, initiation en falaise et projets en grande voie.',
     hero: {
       eyebrow: 'Briançon, Vallouise et Alpes du Sud',
@@ -47,8 +47,8 @@ export const departmentLandings: DepartmentLandingContent[] = [
       { eyebrow: 'En cordée', title: 'Découvrir plusieurs longueurs', description: 'Ailefroide ou le Briançonnais te donnent envie de prendre de la hauteur ? Ton expérience, l’approche et les conditions permettront de choisir une grande voie cohérente avec ton projet.', cta: 'Parler de ta grande voie' },
       { eyebrow: 'Un cap technique', title: 'Affiner tes gestes et tes manips', description: 'Lecture du rocher, progression en tête, organisation au relais : précise ce que tu souhaites travailler pour construire un accompagnement utile à ta pratique.', cta: 'Définir ton objectif' },
     ],
-    stagesTitle: 'Les prochains stages dans les Hautes-Alpes et à proximité',
-    stagesIntro: 'Envie de progresser pendant ton séjour ? Découvre les stages organisés dans les Hautes-Alpes ou près de leurs frontières, puis choisis tes dates et ton objectif sur le rocher.',
+    stagesTitle: 'Les prochaines sorties dans les Hautes-Alpes et à proximité',
+    stagesIntro: 'Envie de progresser pendant ton séjour ? Découvre les sorties organisées dans les Hautes-Alpes ou près de leurs frontières, puis choisis tes dates et ton objectif sur le rocher.',
     areasTitle: 'De Briançon à Orpierre, choisis ton terrain de grimpe',
     areasIntro: 'Les Hautes-Alpes ne se résument pas à une seule falaise. Ton lieu de séjour et le style d’escalade que tu recherches sont de bons points de départ pour préparer une journée avec ton moniteur.',
     areas: [
@@ -59,7 +59,7 @@ export const departmentLandings: DepartmentLandingContent[] = [
     faqTitle: 'Préparer ta journée de grimpe dans les Hautes-Alpes',
     faqs: [
       { question: 'Peut-on débuter l’escalade pendant des vacances à Briançon ?', answer: 'Oui. Décris ton groupe, les âges des participants et le temps dont vous disposez. Le moniteur pourra discuter avec toi d’une séance en falaise et préciser le matériel fourni ainsi que les modalités du rendez-vous.' },
-      { question: 'Faut-il déjà être autonome pour découvrir une grande voie à Ailefroide ?', answer: 'Parle de ton expérience actuelle, même si elle se limite à la salle ou à la moulinette. Le moniteur définit avec toi les prérequis et un objectif adapté. Une découverte accompagnée et un stage vers l’autonomie répondent à des envies différentes.' },
+      { question: 'Faut-il déjà être autonome pour découvrir une grande voie à Ailefroide ?', answer: 'Parle de ton expérience actuelle, même si elle se limite à la salle ou à la moulinette. Le moniteur définit avec toi les prérequis et un objectif adapté. Une découverte accompagnée et une sortie vers l’autonomie répondent à des envies différentes.' },
       { question: 'Comment choisir entre une sortie dans le Briançonnais et à Orpierre ?', answer: 'Prends en compte ton lieu de séjour, ton niveau et le temps consacré aux déplacements. Le choix du secteur se précise avec le moniteur selon les conditions et le projet ; tu peux commencer par lui partager une envie plutôt qu’un itinéraire déjà fixé.' },
     ],
     contactTitle: 'Ton projet dans les Hautes-Alpes commence par un échange.',
@@ -68,7 +68,7 @@ export const departmentLandings: DepartmentLandingContent[] = [
   },
   {
     code: '38',
-    seoTitle: 'Escalade en Isère : Grenoble, Vercors, stages & moniteurs',
+    seoTitle: 'Escalade en Isère : Grenoble, Vercors, sorties & moniteurs',
     seoDescription: 'Sors grimper autour de Grenoble avec les moniteurs d’Isère : initiation en falaise, progression et grande voie dans le Vercors ou vers l’Oisans.',
     hero: {
       eyebrow: 'Grenoble, Vercors et Oisans',
@@ -86,7 +86,7 @@ export const departmentLandings: DepartmentLandingContent[] = [
       { eyebrow: 'Un week-end vertical', title: 'Construire une grande voie', description: 'Les parois du Vercors te donnent envie de grimper plus longtemps ? Décris ton expérience en cordée pour choisir une découverte ou un programme vers l’autonomie.', cta: 'Imaginer ta cordée' },
     ],
     stagesTitle: 'Progresser en groupe, en Isère et à proximité',
-    stagesIntro: 'Tu préfères un programme défini et un objectif commun ? Retrouve les prochaines dates des stages qui se déroulent en Isère ou près de sa frontière, et prépare ta prochaine journée dehors.',
+    stagesIntro: 'Tu préfères un programme défini et un objectif commun ? Retrouve les prochaines dates des sorties qui se déroulent en Isère ou près de sa frontière, et prépare ta prochaine journée dehors.',
     areasTitle: 'Où grimper depuis Grenoble ?',
     areasIntro: 'Une sortie près de l’agglomération et une journée sur une paroi du Vercors demandent une organisation différente. Le temps disponible compte autant que l’envie de prendre de la hauteur.',
     areas: [
@@ -122,8 +122,8 @@ export const departmentLandings: DepartmentLandingContent[] = [
       { eyebrow: 'Une journée entre amis', title: 'Changer d’air ensemble', description: 'Une sortie privée permet de construire un moment commun autour de l’escalade, même lorsque les expériences sont différentes. Partage la composition de ton groupe au moniteur.', cta: 'Imaginer votre journée' },
       { eyebrow: 'Ton prochain cap', title: 'Travailler sur le calcaire', description: 'Tu souhaites mieux lire les voies ou progresser en tête ? Décris tes habitudes de grimpe et ton objectif pour préparer une séance ciblée dans le Gard.', cta: 'Parler de ta progression' },
     ],
-    stagesTitle: 'Les stages à venir dans le Gard et à proximité',
-    stagesIntro: 'Un rendez-vous sur le rocher pendant tes vacances ou pour faire progresser ta pratique ? Consulte les stages organisés dans le Gard et près de ses frontières pour trouver le programme qui te correspond.',
+    stagesTitle: 'Les sorties à venir dans le Gard et à proximité',
+    stagesIntro: 'Un rendez-vous sur le rocher pendant tes vacances ou pour faire progresser ta pratique ? Consulte les sorties organisées dans le Gard et près de ses frontières pour trouver le programme qui te correspond.',
     areasTitle: 'Du pied des Cévennes aux falaises du Gardon',
     areasIntro: 'Alès, Anduze et Nîmes sont des points de départ différents pour aller grimper. Précise où tu séjournes, puis laisse le choix du secteur se construire avec ton moniteur.',
     areas: [
@@ -160,7 +160,7 @@ export const departmentLandings: DepartmentLandingContent[] = [
       { eyebrow: 'Un autre rapport au rocher', title: 'Découvrir l’escalade traditionnelle', description: 'Le Caroux te donne envie de découvrir le terrain d’aventure ? Échange sur tes habitudes en cordée et sur les techniques que tu souhaites apprendre, puis définis un projet accompagné.', cta: 'Parler de ton projet dans le Caroux' },
     ],
     stagesTitle: 'Du temps pour apprendre dans l’Hérault et à proximité',
-    stagesIntro: 'Du Caroux aux falaises du département, découvre les stages qui se déroulent dans l’Hérault ou près de ses frontières. Compare les objectifs, les prérequis et les dates pour choisir ton aventure.',
+    stagesIntro: 'Du Caroux aux falaises du département, découvre les sorties qui se déroulent dans l’Hérault ou près de ses frontières. Compare les objectifs, les prérequis et les dates pour choisir ton aventure.',
     areasTitle: 'Montpellier, gorges de l’Hérault ou Caroux : où partir ?',
     areasIntro: 'Une journée de calcaire et un projet sur les reliefs du Haut-Languedoc ne se préparent pas de la même façon. Le lieu, la marche et le style d’escalade font partie du premier échange.',
     areas: [
@@ -172,7 +172,7 @@ export const departmentLandings: DepartmentLandingContent[] = [
     faqs: [
       { question: 'Comment organiser une sortie d’escalade au départ de Montpellier ?', answer: 'Partage ton quartier ou ton lieu de séjour, tes possibilités de déplacement et tes disponibilités. Le moniteur pourra discuter d’un secteur et d’un rendez-vous compatibles avec ton projet. Les modalités de transport se confirment avant la sortie.' },
       { question: 'Le Thaurac convient-il pour découvrir la falaise ?', answer: 'Une séance découverte se construit avec le choix d’un secteur et de voies adaptés. Indique l’expérience et les âges des participants ; le moniteur précisera les possibilités, l’approche et le matériel nécessaire à votre sortie.' },
-      { question: 'Que faut-il savoir avant un stage d’escalade traditionnelle dans le Caroux ?', answer: 'Consulte les prérequis du programme, puis décris ton expérience en tête et sur plusieurs longueurs. Le moniteur peut préciser ce qui sera travaillé sur les protections, l’itinéraire et l’organisation de la cordée. Une envie de découverte se discute aussi avant de réserver.' },
+      { question: 'Que faut-il savoir avant une sortie d’escalade traditionnelle dans le Caroux ?', answer: 'Consulte les prérequis du programme, puis décris ton expérience en tête et sur plusieurs longueurs. Le moniteur peut préciser ce qui sera travaillé sur les protections, l’itinéraire et l’organisation de la cordée. Une envie de découverte se discute aussi avant de réserver.' },
     ],
     contactTitle: 'Calcaire ou terrain d’aventure : préparons ta sortie.',
     contactIntro: 'Raconte ton envie de grimpe à un moniteur de l’Hérault et choisissez ensemble la prochaine étape.',
@@ -197,7 +197,7 @@ export const departmentLandings: DepartmentLandingContent[] = [
       { eyebrow: 'Une journée en cordée', title: 'Imaginer plusieurs longueurs dans la Jonte', description: 'Les parois de la Jonte te donnent envie de prendre de la hauteur ? Parle de ton expérience en grande voie et de la place que tu veux donner à l’approche dans l’aventure.', cta: 'Construire ta cordée' },
     ],
     stagesTitle: 'Les prochaines dates pour grimper en Lozère et à proximité',
-    stagesIntro: 'Envie d’apprendre et de progresser en groupe dans les Cévennes ou les gorges ? Retrouve les stages organisés en Lozère et près de ses frontières pour construire ton séjour autour d’un projet de grimpe.',
+    stagesIntro: 'Envie d’apprendre et de progresser en groupe dans les Cévennes ou les gorges ? Retrouve les sorties organisées en Lozère et près de ses frontières pour construire ton séjour autour d’un projet de grimpe.',
     areasTitle: 'Les gorges et les villes qui donnent le départ',
     areasIntro: 'La Lozère offre plusieurs paysages de grimpe. Florac, Sainte-Enimie, Meyrueis et Villefort sont des points de repère pour parler de ton séjour ; le secteur se choisit ensuite avec le moniteur.',
     areas: [
@@ -235,8 +235,8 @@ export const departmentLandings: DepartmentLandingContent[] = [
       { eyebrow: 'Une pause dans les vacances', title: 'S’offrir une journée de grimpe', description: 'Depuis ton lieu de séjour, prépare une sortie privée avec un rythme et un objectif choisis ensemble. Le secteur se définit avec le moniteur.', cta: 'Organiser ta journée' },
       { eyebrow: 'Le plaisir de progresser', title: 'Travailler ta pratique en falaise', description: 'Lecture des prises, placements ou confiance en tête : précise tes besoins pour construire une séance qui apporte quelque chose à ta grimpe.', cta: 'Partager ton objectif' },
     ],
-    stagesTitle: 'Les prochains stages en Ardèche et à proximité',
-    stagesIntro: 'Donne une place à la grimpe dans ton séjour : découvre les stages qui se déroulent en Ardèche ou près de sa frontière. Choisis un programme selon ton expérience, tes envies et les dates de tes vacances.',
+    stagesTitle: 'Les prochaines sorties en Ardèche et à proximité',
+    stagesIntro: 'Donne une place à la grimpe dans ton séjour : découvre les sorties qui se déroulent en Ardèche ou près de sa frontière. Choisis un programme selon ton expérience, tes envies et les dates de tes vacances.',
     areasTitle: 'Les Vans, Vallon ou Aubenas : prépare ton point de départ',
     areasIntro: 'Les vallées du sud de l’Ardèche offrent plusieurs cadres pour grimper. Une sortie réussie se construit avec ton lieu de séjour, ton expérience et le temps que tu souhaites passer dehors.',
     areas: [

@@ -40,17 +40,20 @@ export default defineEventHandler(async (event) => {
 
   return {
     aventures: adventures.map((a) => {
-      const upcoming = (a.sessions ?? []).find((s) => new Date(s.dateFin || s.dateDebut) >= new Date())
+      const upcoming = (a.sessions ?? []).find((s) => ['OUVERT', 'COMPLET'].includes(s.statut) && new Date(s.dateDebut) >= new Date())
       return {
         id: a.id,
         titre: a.titre,
+        offreType: a.offreType,
+        nombreSeances: a.nombreSeances,
+        periodeJours: a.periodeJours,
         slug: a.slug,
         discipline: a.discipline,
         lieuLabel: a.lieuLabel,
         estPublie: a.estPublie,
         prixParPersonne: a.prixParPersonne,
         jours: a.jours,
-        sessions: (a.sessions ?? []).map((session) => mapSession(session, a.placesMax)),
+        sessions: (a.sessions ?? []).filter(session => session.statut !== 'ANNULE').map((session) => mapSession(session, a.placesMax)),
         bookingsCount: (a.sessions ?? []).reduce(
           (total, session) => total + (session.reservations?.length || 0),
           0,

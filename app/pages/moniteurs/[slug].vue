@@ -1,400 +1,175 @@
 <template>
   <div class="relative isolate min-h-screen overflow-hidden bg-brand-950 text-white">
-    <div class="absolute inset-0 -z-10 overflow-hidden">
-      <img
-        :src="heroBackground"
-        :srcset="heroBackgroundSrcset"
-        alt=""
-        class="h-full w-full object-cover opacity-25"
-        decoding="async"
-        sizes="100vw"
-        loading="eager"
-      />
-      <div class="absolute inset-0 bg-gradient-to-b from-brand-900/80 via-brand-950/90 to-brand-950" />
-      <svg
-        class="absolute top-0 left-[max(50%,25rem)] h-[48rem] w-[90rem] -translate-x-1/2 mask-[radial-gradient(64rem_64rem_at_top,transparent_5%,black)] stroke-brand-800/70"
-        aria-hidden="true"
-      >
-        <defs>
-          <pattern id="moniteur-grid" width="200" height="200" x="50%" y="-1" patternUnits="userSpaceOnUse">
-            <path d="M100 200V.5M.5 .5H200" fill="none" />
-          </pattern>
-        </defs>
-        <svg x="50%" y="-1" class="overflow-visible fill-brand-900/40">
-          <path d="M-100.5 0h201v201h-201Z M699.5 0h201v201h-201Z M499.5 400h201v201h-201Z M-300.5 600h201v201h-201Z" stroke-width="0" />
-        </svg>
-        <rect width="100%" height="100%" stroke-width="0" fill="url(#moniteur-grid)" />
-      </svg>
-    </div>
+    <div class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[42rem] bg-gradient-to-b from-brand-900/40 to-transparent" aria-hidden="true" />
 
-    <div class="relative z-10 flex min-h-screen flex-col pt-24 sm:pt-32">
+    <div class="relative z-10 flex min-h-screen flex-col pt-24 sm:pt-28">
       <AppHeader />
 
-      <main class="flex-1">
-        <section class="px-6 py-24 sm:py-20 lg:px-0">
-
-          <div class="mx-auto grid max-w-2xl grid-cols-1 gap-x-8 gap-y-16 lg:mx-0 lg:max-w-none lg:grid-cols-2 lg:items-start lg:gap-y-10">
-          <div class="grid grid-cols-1 gap-10 lg:col-span-2 lg:col-start-1 lg:row-start-1 lg:mx-auto lg:w-full lg:max-w-[90rem] lg:grid-cols-2 lg:gap-x-8 lg:px-8">
-            <div class="order-2 lg:order-1 lg:pr-4">
-              <div class="lg:max-w-lg">
-                <div>
-                  <h1 class="text-4xl font-semibold tracking-tight text-pretty text-white sm:text-5xl">
+      <main class="mx-auto w-full max-w-[90rem] flex-1 px-4 sm:px-6 lg:px-8">
+        <section id="presentation" class="scroll-mt-28 pb-5 pt-4 sm:pt-6" aria-labelledby="guide-name" data-guide-presentation>
+          <div class="overflow-hidden rounded-3xl border border-white/15 bg-brand-900/30">
+            <div class="p-5 sm:p-6">
+              <div class="grid items-stretch gap-5 sm:grid-cols-[12rem_minmax(0,1fr)] lg:grid-cols-[12rem_minmax(0,1fr)_24rem]" data-guide-summary>
+                <div class="relative h-52 w-48 overflow-hidden rounded-2xl bg-brand-900 sm:h-auto sm:w-full">
+                  <img
+                    class="absolute inset-0 h-full w-full object-cover"
+                    data-guide-portrait
+                    :src="moniteurPortrait"
+                    :srcset="moniteurPortraitSrcset"
+                    :alt="moniteurName || moniteurLocalLabel"
+                    decoding="async"
+                    sizes="192px"
+                    loading="eager"
+                  />
+                </div>
+                <div class="flex min-w-0 flex-col items-start" data-guide-identity>
+                  <p class="text-sm font-medium text-secondaryBrand-300">{{ moniteurRoleLabelCapitalized }} d’escalade</p>
+                  <h1 id="guide-name" class="mt-1 break-words text-2xl font-semibold leading-tight tracking-tight text-white sm:text-4xl">
                     {{ moniteurName || moniteurLocalLabel }}
                   </h1>
-                  <div class="mt-5 border-l border-white/12 pl-4">
-                    <p class="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.28em] text-secondaryBrand-300">
-                      <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5 12 3l9 7.5" />
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 9.75V20a1 1 0 0 0 1 1h11.5a1 1 0 0 0 1-1V9.75" />
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M10 21v-5.5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1V21" />
-                      </svg>
-                      Camp de base
-                    </p>
-                    <div class="mt-1 flex flex-col items-start gap-2">
-                      <p class="text-base font-medium text-white/92">
-                        {{ locationLabel }}
-                      </p>
-                      <NuxtLink
-                        v-for="department in baseDepartmentLinks"
-                        :key="department.code"
-                        :to="department.path"
-                        class="inline-flex items-center gap-1.5 rounded-sm text-xs font-semibold text-secondaryBrand-200 underline-offset-4 transition hover:text-secondaryBrand-100 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondaryBrand-300"
-                      >
-                        {{ department.label }}
-                        <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-5-5 5 5-5 5" />
-                        </svg>
-                      </NuxtLink>
-                    </div>
-                  </div>
-                </div>
-                <div class="mt-6 max-w-xl text-sm/7 text-gray-300 sm:text-base/8">
-                  <p class="whitespace-pre-line">
-                    {{ moniteurBioText }}
+                  <p class="mt-2 text-sm text-brand-100/85 sm:text-base">
+                    <span class="text-brand-200/70">Camp de base</span> · {{ locationLabel }}
                   </p>
+                  <GuideFranceLocator
+                    class="relative mt-2 h-28 w-32 sm:h-0 sm:min-h-20 sm:w-full sm:flex-1 [&>svg]:absolute [&>svg]:inset-y-0 [&>svg]:left-0 [&>svg]:h-full [&>svg]:w-auto"
+                    :department="moniteur?.department"
+                    :latitude="moniteur?.baseLatitude"
+                    :longitude="moniteur?.baseLongitude"
+                    :location-label="locationLabel"
+                    data-guide-locator
+                  />
+                </div>
+                <div class="w-full rounded-2xl border border-white/10 bg-white/5 p-4 sm:col-span-2 lg:col-span-1" data-guide-contact>
+                  <div>
+                    <p class="text-base font-semibold text-white">
+                      Accompagnement personnalisé
+                    </p>
+                    <p class="mt-2 text-sm leading-6 text-white/85">
+                      Une sortie privée, un projet d’escalade ou un programme d’entraînement ? Échange avec {{ moniteurContactFirstName }} pour construire un accompagnement sur mesure, adapté à tes envies, à ton niveau et à tes objectifs.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    class="mt-3 inline-flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#22c95e] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#25D366]"
+                    @click="handleGuideContactClick"
+                  >
+                    <img src="~/assets/images/logo-whatsapp.png" alt="" class="h-5 w-5 object-contain" aria-hidden="true" />
+                    Contacter {{ moniteurContactFirstName }}
+                  </button>
+                </div>
+              </div>
+
+              <div class="mt-5 grid gap-5 border-t border-white/10 pt-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-10">
+                <div class="text-base leading-7 text-brand-100/85" data-guide-bio>
+                  <p id="guide-bio" :class="showFullBio ? 'whitespace-pre-line' : moniteurHasLongBio ? 'line-clamp-3 lg:line-clamp-none' : ''">{{ moniteurBioText }}</p>
                   <button
                     v-if="moniteurHasLongBio"
                     type="button"
-                    class="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-secondaryBrand-200 transition hover:text-secondaryBrand-100"
+                    :aria-expanded="showFullBio"
+                    aria-controls="guide-bio"
+                    class="mt-2 rounded text-sm font-semibold text-secondaryBrand-300 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondaryBrand-300"
                     @click="showFullBio = !showFullBio"
-                  >
-                    {{ showFullBio ? 'Voir moins' : 'Voir plus' }}
-                    <svg
-                      class="h-4 w-4 transition"
-                      :class="showFullBio ? 'rotate-180' : ''"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.5"
-                    >
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" />
-                    </svg>
-                  </button>
+                  >{{ showFullBio ? 'Voir moins' : 'Voir plus' }}</button>
                 </div>
-                <div v-if="serviceAreas.length" class="mt-10 lg:max-w-2xl">
-                  <div class="rounded-2xl border border-white/10 bg-white/5 p-5">
-                    <p class="text-xs font-semibold uppercase tracking-[0.3em] text-secondaryBrand-300">
+                <div v-if="serviceAreas.length || baseDepartmentLinks.length || moniteurProfessionalCardUrl" class="text-sm leading-6">
+                  <div v-if="serviceAreas.length">
+                    <p class="hidden font-semibold text-white lg:block">Zones desservies</p>
+                    <button type="button" class="flex items-center gap-2 rounded font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondaryBrand-300 lg:hidden" :aria-expanded="showServiceAreas" aria-controls="guide-service-areas" @click="showServiceAreas = !showServiceAreas">
                       Zones desservies
-                    </p>
-                    <div class="mt-3 flex flex-wrap gap-2">
-                      <span
-                        v-for="area in serviceAreas"
-                        :key="area"
-                        class="inline-flex items-center rounded-full border border-white/10 bg-brand-900/80 px-3 py-1 text-sm text-brand-100/85"
-                      >
-                        {{ area }}
-                      </span>
-                    </div>
+                      <svg class="h-4 w-4 text-brand-200/70" :class="showServiceAreas ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                    </button>
+                    <p id="guide-service-areas" class="mt-1 text-brand-100/80" :class="showServiceAreas ? '' : 'hidden lg:block'">{{ serviceAreas.join(' · ') }}</p>
                   </div>
-                </div>
-                <div v-if="showStageDisciplines" class="mt-8">
-                  <p class="text-xs font-semibold uppercase tracking-[0.3em] text-secondaryBrand-300">
-                    Activités proposées
-                  </p>
-                  <div class="mt-5 flex flex-wrap gap-3">
-                  <component
-                    :is="discipline.href ? 'NuxtLink' : 'span'"
-                    v-for="discipline in disciplineChips"
-                    :key="discipline.value"
-                    :to="discipline.href || undefined"
-                    class="inline-flex items-center gap-2 rounded-full bg-secondaryBrand-500/80 px-4 py-1.5 text-xs font-semibold uppercase tracking-wide text-secondaryBrand-100 ring-1 ring-secondaryBrand-300/40"
-                  >
-                    <img
-                      :src="iconPathForDiscipline(discipline.value)"
-                      :alt="discipline.label"
-                      class="h-12 w-12 object-contain"
-                    />
-                    {{ discipline.label }}
-                  </component>
-                </div>
-                </div>
-              </div>
-            </div>
-            <div class="order-1 lg:order-2 -mt-16 lg:mt-0 lg:sticky lg:top-4 lg:justify-self-end">
-              <div class="rounded-3xl lg:max-w-[34rem] xl:max-w-[36rem]">
-                <img
-                  class="w-full max-h-[44rem] rounded-2xl bg-gray-800 object-cover"
-                  :src="moniteurPortrait"
-                  :srcset="moniteurPortraitSrcset"
-                  :alt="seoTitle"
-                  decoding="async"
-                  sizes="(min-width: 1024px) 40vw, 100vw"
-                  loading="lazy"
-                />
-                <div v-if="moniteurExternalLinks.length" class="mt-4 flex flex-wrap items-center justify-center gap-2">
-                  <NuxtLink
-                    v-for="link in moniteurExternalLinks"
-                    :key="link.label"
-                    :to="link.href"
-                    target="_blank"
-                    rel="noopener"
-                    class="inline-flex items-center gap-2 rounded-full border border-white/20 px-4 py-2 text-sm font-semibold text-white transition hover:border-secondaryBrand-300 hover:text-secondaryBrand-200"
-                  >
-                    {{ link.label }}
-                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M13 11l8-8M16 3h5v5" />
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M21 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h6" />
-                    </svg>
-                  </NuxtLink>
-                </div>
-                <div class="mt-5 rounded-2xl bg-[#25D366]/10 p-5">
-                  <p class="text-xs font-semibold uppercase tracking-[0.3em] text-[#8cf1b4]">
-                    Accompagnement personnalisé
-                  </p>
-                  <p class="mt-3 text-sm leading-6 text-brand-100/80">
-                    Une sortie privée, un projet d’escalade ou un programme d’entraînement ? Échange avec {{ moniteurContactFirstName }} pour construire un accompagnement sur mesure, adapté à tes envies, à ton niveau et à tes objectifs.
-                  </p>
-                  <button
-                    type="button"
-                    class="mt-4 inline-flex items-center justify-center gap-3 self-start rounded-[1.35rem] bg-[#25D366] px-5 py-3 text-white transition hover:bg-[#22c95e] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-brand-950"
-                    @click="handleGuideContactClick"
-                  >
-                    <img
-                      src="~/assets/images/logo-whatsapp.png"
-                      alt=""
-                      class="h-8 w-8 shrink-0 object-contain"
-                      aria-hidden="true"
-                    />
-                    <span class="text-base font-semibold leading-none tracking-[-0.01em]">
-                      Contacter {{ moniteurContactFirstName }}
-                    </span>
-                  </button>
-                </div>
-                <div
-                  v-if="hasGoogleReviewCard"
-                  class="mt-4 rounded-2xl bg-brand-900/60 p-5"
-                >
-                  <p class="text-xs font-semibold uppercase tracking-[0.3em] text-secondaryBrand-300">
-                    Avis Google
-                  </p>
-                  <div v-if="hasGoogleReviewSummary" class="mt-3 flex flex-wrap items-center gap-3">
-                    <div v-if="googleRatingLabel" class="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-sm font-semibold text-white">
-                      <span class="text-amber-300">★</span>
-                      <span>{{ googleRatingLabel }}/5</span>
-                    </div>
-                    <div v-if="googleReviewCountLabel" class="inline-flex items-center rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-brand-100/80">
-                      {{ googleReviewCountLabel }}
-                    </div>
-                  </div>
-                  <div v-if="moniteurGoogleReviews.length" class="mt-4 space-y-3">
-                    <blockquote
-                      v-for="review in moniteurGoogleReviews"
-                      :key="`${review.authorName || 'review'}-${review.text}`"
-                      class="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm leading-6 text-brand-100/80"
-                    >
-                      <p>“{{ review.text }}”</p>
-                      <footer v-if="review.authorName || review.relativeTime" class="mt-2 text-xs text-brand-200/60">
-                        {{ [review.authorName, review.relativeTime].filter(Boolean).join(' · ') }}
-                      </footer>
-                    </blockquote>
-                  </div>
-                  <p v-else class="mt-3 text-sm leading-6 text-brand-100/80">
-                    Retours de grimpeur·euse·s disponibles sur la fiche Google de {{ moniteurName || moniteurLocalLabel }}.
-                  </p>
-                  <NuxtLink
-                    v-if="moniteurGoogleBusinessUrl"
-                    :to="moniteurGoogleBusinessUrl"
-                    target="_blank"
-                    rel="noopener"
-                    class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-secondaryBrand-200 transition hover:text-secondaryBrand-100"
-                  >
-                    Ouvrir la fiche Google
-                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M13 11l8-8M16 3h5v5" />
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M21 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h6" />
-                    </svg>
-                  </NuxtLink>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="stages" class="relative isolate pb-20">
-        <div class="mx-auto w-full max-w-[90rem] px-4 sm:px-6 lg:px-8">
-          <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p class="text-sm font-semibold uppercase tracking-[0.3em] text-secondaryBrand-300">Stages</p>
-              <h2 class="mt-2 text-3xl font-semibold text-pretty text-white">Les prochains stages de {{ moniteurName || moniteurRoleReference }}</h2>
-              <p class="mt-3 text-base text-gray-300">Découvre les prochains stages proposés par {{ moniteurName || moniteurRoleReference }}.</p>
-            </div>
-            <div class="flex flex-wrap gap-2">
-              <button
-                type="button"
-                class="inline-flex items-center gap-2 rounded-full border border-secondaryBrand-300 bg-secondaryBrand-500/15 px-4 py-2 text-sm font-semibold text-secondaryBrand-100 transition hover:bg-secondaryBrand-500/25 disabled:cursor-not-allowed disabled:opacity-60"
-                :disabled="guideNotificationLoading"
-                @click="handleGuideStageNotificationClick"
-              >
-                <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 17H9m10-2.5c-1.3-1.1-2-2.5-2-4.2V8a5 5 0 0 0-10 0v2.3c0 1.7-.7 3.1-2 4.2l-.5.4A1 1 0 0 0 5.1 17h13.8a1 1 0 0 0 .6-2.1l-.5-.4Z" />
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M10 20a2 2 0 0 0 4 0" />
-                </svg>
-                <span>{{ guideNotificationLoading ? 'Inscription…' : 'Être notifié des prochains stages de ' + moniteurContactFirstName }}</span>
-              </button>
-            </div>
-          </div>
-          <p v-if="guideNotificationSuccess" class="mt-4 text-sm font-medium text-secondaryBrand-200">
-            {{ guideNotificationSuccess }}
-          </p>
-          <p v-else-if="guideNotificationError" class="mt-4 text-sm font-medium text-red-300">
-            {{ guideNotificationError }}
-          </p>
-
-          <div v-if="pending" class="mt-12 grid gap-8 lg:grid-cols-2">
-            <div v-for="n in 2" :key="n" class="h-64 animate-pulse rounded-3xl bg-white/5" />
-          </div>
-
-          <div v-else-if="filteredAventures.length" class="mt-12 grid gap-6 lg:grid-cols-2">
-            <NuxtLink
-              v-for="aventure in filteredAventures"
-              :key="aventure.id"
-              :to="`/stages-escalade/${aventure.slug}`"
-              class="group flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-white/5 shadow-2xl shadow-black/40 ring-1 ring-white/10 transition hover:-translate-y-1 backdrop-blur focus:outline-none focus-visible:ring-2 focus-visible:ring-secondaryBrand-400"
-            >
-              <div class="relative h-72 w-full overflow-hidden">
-                <img
-                  :src="aventureCoverSrc(aventure)"
-                  :srcset="aventureCoverSrcset(aventure)"
-                  :alt="aventure.titre"
-                  class="size-full object-cover transition duration-500 hover:scale-105"
-                  decoding="async"
-                  sizes="(min-width: 1024px) 50vw, 100vw"
-                  loading="lazy"
-                />
-                <StageSoldOutRibbon v-if="aventure.estComplet" />
-                <div class="absolute inset-0 bg-gradient-to-t from-brand-950 via-brand-950/40 to-transparent"></div>
-                <div class="absolute inset-0 flex flex-col justify-between px-6 py-6 text-white">
-                  <div class="flex flex-wrap items-center gap-3 text-xs text-white sm:flex-row sm:justify-between">
-                    <div class="flex flex-wrap items-center gap-3 flex-1">
-                      <span class="inline-flex max-w-[70%] items-center rounded-full bg-secondaryBrand-400/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.3em] text-secondaryBrand-100 ring-1 ring-white/20">
-                        {{ formatDisciplineLabel(aventure.discipline) }}
-                      </span>
-                      <span class="inline-flex items-center rounded-full border border-brand-200/40 bg-brand-950/60 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-white">
-                        {{ formatDurationDays(aventure.jours) }}
-                      </span>
-                    </div>
-                    <div class="ml-auto">
-                      <span
-                        class="inline-flex h-12 w-12 items-center justify-center rounded-full bg-secondaryBrand-400/80 shadow-lg shadow-secondaryBrand-900/30 sm:h-14 sm:w-14"
-                      >
-                        <img
-                          :src="iconPathForDiscipline(aventure.discipline)"
-                          :alt="formatDisciplineLabel(aventure.discipline)"
-                          class="h-8 w-8 object-contain sm:h-10 sm:w-10"
-                        />
-                      </span>
-                    </div>
-                  </div>
-
-                  <div class="flex flex-col gap-3">
-                    <h2 class="text-2xl font-semibold truncate">{{ aventure.titre }}</h2>
-                    <p v-if="aventure.sousTitre" class="text-sm text-brand-100/80">{{ aventure.sousTitre }}</p>
-                  </div>
-
-                  <div class="flex flex-col gap-1 text-sm text-white">
-                    <span class="inline-flex items-center gap-2 font-semibold text-xs text-white">
-                      <svg class="h-4 w-4 text-secondaryBrand-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                        <rect x="3" y="4" width="18" height="16" rx="2" />
-                        <path d="M16 2v4M8 2v4M3 10h18" />
-                      </svg>
-                      {{ aventure.nextSession ? formatSessionRange(aventure.nextSession) : 'Date à confirmer' }}
-                    </span>
-                    <span class="inline-flex items-center gap-2 font-semibold text-xs text-white">
-                      <svg class="h-4 w-4 text-secondaryBrand-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 21c-4-4-6-7-6-10a6 6 0 0 1 12 0c0 3-2 6-6 10Z" />
-                        <circle cx="12" cy="11" r="2.3" />
-                      </svg>
-                      {{ aventure.lieuLabel }}
-                    </span>
+                  <div v-if="baseDepartmentLinks.length || moniteurProfessionalCardUrl" class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                    <NuxtLink
+                      v-for="department in baseDepartmentLinks"
+                      :key="department.code"
+                      :to="department.path"
+                      class="rounded font-medium text-secondaryBrand-300 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondaryBrand-300"
+                    >{{ department.label }}</NuxtLink>
+                    <NuxtLink v-if="moniteurProfessionalCardUrl" :to="moniteurProfessionalCardUrl" target="_blank" rel="noopener" class="rounded font-medium text-secondaryBrand-300 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondaryBrand-300">Carte pro</NuxtLink>
                   </div>
                 </div>
               </div>
-              <div class="flex flex-1 flex-col p-5">
-                <div class="flex items-center justify-between text-sm text-white">
-                  <div class="flex items-center gap-3 text-sm text-brand-100/80">
-                    <img
-                      :src="moniteurPortrait || fallbackImageForDiscipline(aventure.discipline)"
-                      :srcset="moniteurPortraitSrcset"
-                      :alt="moniteurName || moniteurRoleLabelCapitalized"
-                      class="h-10 w-10 rounded-full border border-white/20 bg-brand-900 object-cover"
-                      decoding="async"
-                      sizes="40px"
-                      loading="lazy"
-                    />
-                    <div>
-                      <p class="text-xs uppercase tracking-[0.3em] text-brand-200/70">
-                        {{ moniteurRoleLabelCapitalized }}
-                      </p>
-                      <p class="font-semibold text-white">
-                        {{ moniteurName || moniteurLocalLabel }}
-                      </p>
-                    </div>
-                  </div>
-                  <span class="font-semibold text-right">
-                    {{ aventure.prixParPersonne }} € <span class="text-brand-200 text-xs">/ pers</span>
-                  </span>
-                </div>
-              </div>
-            </NuxtLink>
-          </div>
+            </div>
 
-          <div v-else-if="!pending" class="mt-12 rounded-3xl border border-dashed border-white/20 p-12 text-center text-gray-300">
-            <p>
-              Ce moniteur n’a pas encore publié de stage. Reviens bientôt ou contacte-nous pour imaginer un projet sur mesure.
-            </p>
           </div>
-
-          <div v-if="error" class="mt-8 rounded-2xl border border-red-500/40 bg-red-500/10 p-6 text-sm text-red-100">
-            Impossible de charger les données du moniteur pour le moment.
-          </div>
-        </div>
         </section>
 
-        <section id="articles" class="relative isolate pb-24 sm:pb-32">
-          <div class="mx-auto w-full max-w-[90rem] px-4 sm:px-6 lg:px-8">
-            <p class="text-sm font-semibold uppercase tracking-[0.3em] text-secondaryBrand-300">
-              Carnet vertical
-            </p>
-            <h2 class="mt-2 text-3xl font-semibold text-pretty text-white">
-              Les récits de {{ moniteurName || moniteurRoleReference }}
-            </h2>
-            <p class="mt-3 max-w-2xl text-base text-gray-300">
-              Conseils, histoires de cordées et aventures vécues sur le terrain.
-            </p>
-
-            <ul v-if="articles.length" role="list" class="mt-12 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-              <li v-for="article in articles" :key="article.id">
-                <ArticleCard
-                  :article="article"
-                  image-sizes="(min-width: 1280px) 33vw, (min-width: 768px) 50vw, 100vw"
-                />
-              </li>
-            </ul>
-            <p v-else class="mt-10 rounded-3xl border border-dashed border-white/20 p-10 text-center text-gray-300">
-              {{ moniteurName || moniteurRoleReference }} n’a pas encore publié de récit.
-            </p>
+        <section id="stages" class="scroll-mt-28 pb-14 sm:pb-20" aria-labelledby="guide-outings-title">
+          <div class="flex flex-wrap items-start justify-between gap-x-8 gap-y-5">
+            <div>
+              <h2 id="guide-outings-title" class="text-2xl font-semibold tracking-tight text-white sm:text-3xl">Les sorties de {{ moniteurName || moniteurRoleReference }}</h2>
+              <p class="mt-2 text-base leading-7 text-brand-100/80">Rejoins un départ programmé ou choisis la date qui te convient.</p>
+            </div>
+            <button
+              type="button"
+              class="inline-flex max-w-full items-center gap-2 rounded-xl border border-white/20 px-4 py-3 text-left text-sm font-medium text-brand-100 transition hover:border-secondaryBrand-300 hover:text-secondaryBrand-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondaryBrand-300 disabled:cursor-not-allowed disabled:opacity-60"
+              :disabled="guideNotificationLoading"
+              @click="handleGuideStageNotificationClick"
+            >
+              <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17H9m10-2.5c-1.3-1.1-2-2.5-2-4.2V8a5 5 0 0 0-10 0v2.3c0 1.7-.7 3.1-2 4.2l-.5.4A1 1 0 0 0 5.1 17h13.8a1 1 0 0 0 .6-2.1l-.5-.4ZM10 20a2 2 0 0 0 4 0" /></svg>
+              {{ guideNotificationLoading ? 'Inscription…' : 'Être notifié des prochaines sorties de ' + moniteurContactFirstName }}
+            </button>
           </div>
+          <p v-if="guideNotificationSuccess" class="mt-4 text-base font-medium text-secondaryBrand-200" role="status">{{ guideNotificationSuccess }}</p>
+          <p v-else-if="guideNotificationError" class="mt-4 text-base font-medium text-red-300" role="alert">{{ guideNotificationError }}</p>
+
+          <div v-if="pending" class="mt-8 grid gap-5 md:grid-cols-2 xl:grid-cols-3" aria-label="Chargement des sorties">
+            <div v-for="n in 3" :key="n" class="h-64 animate-pulse rounded-2xl bg-white/5" />
+          </div>
+          <div v-else-if="outingGroups.length" class="mt-7">
+            <nav v-if="outingGroups.length > 1" aria-label="Types de sorties" class="mb-8 flex flex-wrap gap-3">
+              <a v-for="group in outingGroups" :key="group.id" :href="`#${group.id}`" class="flex items-center gap-3 rounded-xl border border-secondaryBrand-300/30 bg-secondaryBrand-300/10 px-4 py-3 text-sm font-semibold text-secondaryBrand-200 transition hover:bg-secondaryBrand-300/20 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondaryBrand-300">
+                {{ group.title }} <span class="font-normal">{{ group.entries.length }}</span>
+              </a>
+            </nav>
+            <div class="space-y-10 sm:space-y-12">
+              <section v-for="group in outingGroups" :id="group.id" :key="group.id" class="scroll-mt-28" :aria-labelledby="`${group.id}-title`">
+                <header class="mb-5 flex flex-wrap items-center gap-3 border-b border-white/10 pb-4">
+                  <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-secondaryBrand-300/10 text-secondaryBrand-300" aria-hidden="true">
+                    <svg v-if="group.kind === 'departure'" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M7 3v4m10-4v4M3 11h18m-12 5h6" /></svg>
+                    <svg v-else class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+                  </span>
+                  <h3 :id="`${group.id}-title`" class="text-xl font-semibold tracking-tight text-secondaryBrand-300 sm:text-2xl">{{ group.title }}</h3>
+                  <span class="ml-auto text-sm text-brand-100/70">{{ group.entries.length }} {{ group.kind === 'departure' ? (group.entries.length > 1 ? 'départs' : 'départ') : (group.entries.length > 1 ? 'sorties' : 'sortie') }}</span>
+                </header>
+                <div class="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                  <StageCard
+                    v-for="entry in group.entries"
+                    :key="entry.key"
+                    :stage="profileOutingCard(entry.outing, entry.session)"
+                    :session="entry.session"
+                    heading-level="h4"
+                    :show-guide="false"
+                    image-sizes="(min-width: 1440px) 440px, (min-width: 1280px) 31vw, (min-width: 768px) 46vw, 100vw"
+                    class="h-full"
+                    data-guide-outing
+                  >
+                    <template #departure-status>
+                      <p class="mb-3 h-8 line-clamp-2 text-xs leading-4 text-brand-100/80">
+                        {{ entry.session ? departureProgress(entry.session.placesReservees || 0, entry.outing.placesMin || 1) : `Départ confirmé à partir de ${entry.outing.placesMin || 1} participant${(entry.outing.placesMin || 1) > 1 ? 's' : ''}.` }}
+                      </p>
+                    </template>
+                  </StageCard>
+                </div>
+              </section>
+            </div>
+          </div>
+          <div v-else-if="!pending" class="mt-8 rounded-2xl border border-dashed border-white/20 p-6 text-base leading-7 text-brand-100/80 sm:p-8">
+            Ce moniteur n’a pas encore publié de sortie. Reviens bientôt ou contacte-le pour imaginer un projet sur mesure.
+          </div>
+          <div v-if="error" class="mt-6 rounded-2xl border border-red-500/40 bg-red-500/10 p-6 text-base text-red-100">Impossible de charger les données du moniteur pour le moment.</div>
+        </section>
+
+        <section id="articles" class="scroll-mt-28 border-t border-white/15 pb-16 pt-9 sm:pb-24 sm:pt-12" aria-labelledby="guide-articles-title">
+          <p class="text-sm font-medium text-secondaryBrand-300">Carnet vertical</p>
+          <h2 id="guide-articles-title" class="mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">Les récits de {{ moniteurName || moniteurRoleReference }}</h2>
+          <p class="mt-3 text-base leading-7 text-brand-100/80">Conseils, histoires de cordées et aventures vécues sur le terrain.</p>
+          <ul v-if="articles.length" role="list" class="mt-7 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+            <li v-for="article in articles" :key="article.id"><ArticleCard :article="article" image-sizes="(min-width: 1440px) 440px, (min-width: 1280px) 31vw, (min-width: 768px) 46vw, 100vw" /></li>
+          </ul>
+          <p v-else class="mt-6 rounded-2xl border border-dashed border-white/20 p-6 text-base leading-7 text-brand-100/80">{{ moniteurName || moniteurRoleReference }} n’a pas encore publié de récit.</p>
         </section>
       </main>
 
@@ -441,7 +216,7 @@
                   rows="6"
                   maxlength="2000"
                   class="w-full rounded-2xl border border-brand-800 bg-brand-950/70 px-4 py-3 text-sm text-white placeholder:text-brand-200/40 focus:border-secondaryBrand-400 focus:outline-none"
-                  placeholder="Exemple : Bonjour, je cherche un stage grande voie en mai pour progresser en tête. Est-ce que tu proposes quelque chose d’adapté ?"
+                  placeholder="Exemple : Bonjour, je cherche une sortie grande voie en mai pour progresser en tête. Est-ce que tu proposes quelque chose d’adapté ?"
                 ></textarea>
                 <div class="flex items-center justify-between text-xs text-brand-200/65">
                   <span>Minimum 10 caractères.</span>
@@ -483,9 +258,9 @@
 
 <script setup lang="ts">
 import { buildStoredSrcset, normalizeStoredVariants, resolveStoredImageSrc } from '~/composables/useStoredImageVariants'
-import { formatDurationDays, formatSessionRangeLabel } from '~~/shared/utils/aventure-schedule'
 import { getGuideRoleDativeLabel, getGuideRoleLabel, getGuideRoleLabelWithArticle, getGuideRoleReferenceLabel } from '~~/shared/utils/guide-gender'
 import { getPublicFutureSessionThresholdMs } from '~~/shared/utils/public-stage-sessions'
+import { departureProgress } from '~~/shared/utils/outing-availability'
 import { disciplineHubPath, guideServesDepartment } from '~~/shared/utils/seo-hubs'
 import { escaladeDepartmentEntries } from '~~/shared/data/escalade-departments'
 import { resolvePublicSiteUrl } from '~~/shared/utils/site-url'
@@ -500,10 +275,8 @@ const pendingGuideContactPathKey = 'bdk_pending_guide_contact_path'
 const pendingGuideStageNotificationKey = 'bdk_pending_guide_stage_notification'
 
 const { data, pending, error } = await useAsyncData(
+  () => `public-guide-profile-${slug.value}`,
   () => $fetch(`/api/moniteurs/${slug.value}`),
-  {
-    watch: [() => slug.value],
-  },
 )
 
 if (error.value) {
@@ -525,27 +298,28 @@ const aventures = computed(() =>
   (data.value?.aventures ?? []).filter((aventure: any) => aventure?.estPublie === true),
 )
 const articles = computed<any[]>(() => data.value?.articles ?? [])
-const hasPublishedStages = computed(() => aventures.value.length > 0)
-const filteredAventures = computed(() => {
+const outingGroups = computed(() => {
   const thresholdMs = getPublicFutureSessionThresholdMs()
-  const list = (aventures.value || []).map((a: any) => {
-    const nextDate = a.nextSession?.dateDebut ? new Date(a.nextSession.dateDebut).getTime() : null
-    const hasSessions = Array.isArray(a.sessions) && a.sessions.length > 0
-    return { ...a, nextDate, hasSessions }
-  })
-  return list
-    .filter((a: any) => {
-      if (a.nextDate) return a.nextDate >= thresholdMs
-      return false
-    })
-    .sort((a: any, b: any) => {
-      if (a.nextDate && b.nextDate) return a.nextDate - b.nextDate
-      if (a.nextDate && !b.nextDate) return -1
-      if (!a.nextDate && b.nextDate) return 1
-      return 0
-    })
+  const departures = aventures.value.flatMap((outing: any) => (outing.sessions || [])
+    .filter((session: any) => ['OUVERT', 'COMPLET'].includes(session.statut) && +new Date(session.dateDebut) >= thresholdMs)
+    .map((session: any) => ({ key: `${outing.id}-${session.id}`, outing, session })))
+    .sort((a: any, b: any) => +new Date(a.session.dateDebut) - +new Date(b.session.dateDebut))
+  const onDemand = aventures.value.filter((outing: any) => outing.onDemandAvailable)
+    .map((outing: any) => ({ key: `${outing.id}-on-demand`, outing, session: null }))
+  return [
+    { id: 'guide-departures', kind: 'departure', title: 'Les prochains départs', entries: departures },
+    { id: 'guide-on-demand', kind: 'on-demand', title: 'À la demande · choisis ta date', entries: onDemand },
+  ].filter(group => group.entries.length)
 })
-
+const profileOutingCard = (outing: any, session: any) => {
+  const capacity = Math.min(session?.placesTotales ?? outing.placesMax, outing.placesMax)
+  return {
+    ...outing,
+    prixParPersonne: session?.prixSpecifique ?? outing.prixParPersonne,
+    estComplet: Boolean(session && (session.statut === 'COMPLET' || capacity > 0 && session.placesReservees >= capacity)),
+    onDemandAvailable: session ? false : outing.onDemandAvailable,
+  }
+}
 const disciplineLabels: Record<string, string> = {
   GRANDE_VOIE: 'Grande voie',
   FALAISE: 'Falaise',
@@ -554,25 +328,12 @@ const disciplineLabels: Record<string, string> = {
   VIA_FERRATA: 'Via ferrata',
 }
 
-const disciplineIconMap: Record<string, string> = {
-  GRANDE_VOIE: '/images/grande-voie-white.png',
-  FALAISE: '/images/couenne-white.png',
-  BLOC: '/images/bloc-white.png',
-  TRAD: '/images/trad-white.png',
-  VIA_FERRATA: '/images/via-ferrata-white.svg',
-}
-
 const disciplineImageMap: Record<string, string> = {
   GRANDE_VOIE: '/images/escalade-grande-voie-calanques.jpg',
   FALAISE: '/images/falaise-escalade-beaufortain.jpg',
   BLOC: '/images/bloc-Pays-Basque-Mondarrain.jpg',
   TRAD: '/images/falaise-Calanques2.jpg',
   VIA_FERRATA: '/images/rappel-Calanques.jpg',
-}
-
-const iconPathForDiscipline = (value?: string | null) => {
-  if (!value) return disciplineIconMap.GRANDE_VOIE
-  return disciplineIconMap[value] ?? disciplineIconMap.GRANDE_VOIE
 }
 
 const fallbackImageForDiscipline = (value?: string | null) => {
@@ -600,7 +361,6 @@ const disciplineChips = computed(() => {
     href: disciplineHubPath(value),
   }))
 })
-const showStageDisciplines = computed(() => hasPublishedStages.value && disciplineChips.value.length > 0)
 
 const moniteurName = computed(() => {
   const fullName = moniteur.value?.fullName?.trim()
@@ -637,6 +397,11 @@ const serviceAreasForSeo = computed(() => {
   return values
 })
 const showFullBio = ref(false)
+const showServiceAreas = ref(false)
+watch(slug, () => {
+  showFullBio.value = false
+  showServiceAreas.value = false
+})
 const moniteurBioValue = computed(() => moniteur.value?.bio?.trim() || '')
 const moniteurBioFallback = computed(() => {
   const disciplines = disciplineChips.value.map((d) => d.label).join(' • ')
@@ -648,10 +413,14 @@ const moniteurBioFallback = computed(() => {
 const moniteurBioPreview = computed(() => {
   const bio = moniteurBioValue.value
   if (!bio) return moniteurBioFallback.value
-  return bio.length > 520 ? `${bio.slice(0, 520).trimEnd()}…` : bio
+  if (bio.length <= 220) return bio
+  const firstParagraph = bio.split(/\n\s*\n/)[0]?.trim() || ''
+  if (firstParagraph.length >= 100 && firstParagraph.length <= 220) return firstParagraph
+  const preview = bio.replace(/\s+/g, ' ')
+  return `${preview.slice(0, 220).replace(/\s+\S*$/, '').trimEnd()}…`
 })
 const moniteurBioFull = computed(() => moniteurBioValue.value || moniteurBioFallback.value)
-const moniteurHasLongBio = computed(() => moniteurBioValue.value.length > 520)
+const moniteurHasLongBio = computed(() => moniteurBioValue.value.length > 220)
 const moniteurBioText = computed(() => (showFullBio.value ? moniteurBioFull.value : moniteurBioPreview.value))
 const moniteurPortrait = computed(() => {
   const src = resolveStoredImageSrc(moniteur.value?.profileImageUrl, moniteur.value?.profileImageVariants)
@@ -662,7 +431,6 @@ const moniteurPortraitSrcset = computed(() => buildStoredSrcset(moniteur.value?.
 const heroBackground = computed(
   () => resolveStoredImageSrc(moniteur.value?.heroImageUrl, moniteur.value?.heroImageVariants) || fallbackImageForDiscipline(),
 )
-const heroBackgroundSrcset = computed(() => buildStoredSrcset(moniteur.value?.heroImageVariants))
 const moniteurContactFirstName = computed(() => moniteur.value?.firstName?.trim() || moniteurRoleWithArticle.value)
 const moniteurProfessionalCardUrl = computed(() => {
   const card = moniteur.value?.professionalCardNumber || moniteur.value?.guideProfile?.professionalCardNumber
@@ -690,37 +458,14 @@ const moniteurGoogleReviewCount = computed(() =>
 const moniteurGoogleReviews = computed(() =>
   Array.isArray(moniteurGoogleBusiness.value?.reviews) ? moniteurGoogleBusiness.value.reviews : [],
 )
-const hasGoogleReviewSummary = computed(() =>
-  moniteurGoogleRating.value != null || moniteurGoogleReviewCount.value != null,
-)
-const hasGoogleReviewCard = computed(() =>
-  Boolean(moniteurGoogleBusinessUrl.value || hasGoogleReviewSummary.value || moniteurGoogleReviews.value.length),
-)
-
 const moniteurInstagramUrl = computed(() => {
   return (
+    moniteur.value?.instagramUrl ||
     moniteur.value?.guideProfile?.instagramUrl ||
     moniteur.value?.profile?.instagramUrl ||
     null
   )
 })
-const moniteurExternalLinks = computed(() => [
-  moniteurInstagramUrl.value
-    ? { label: 'Instagram', href: moniteurInstagramUrl.value }
-    : null,
-  moniteurProfessionalCardUrl.value
-    ? { label: 'Carte pro', href: moniteurProfessionalCardUrl.value }
-    : null,
-].filter(Boolean) as { label: string; href: string }[])
-const googleRatingLabel = computed(() => {
-  if (moniteurGoogleRating.value == null) return null
-  return moniteurGoogleRating.value.toFixed(1).replace('.', ',')
-})
-const googleReviewCountLabel = computed(() => {
-  if (moniteurGoogleReviewCount.value == null) return null
-  return `${moniteurGoogleReviewCount.value} avis`
-})
-
 const siteBaseUrl = computed(() => resolvePublicSiteUrl(runtimeConfig.public.publicUrl))
 const homeUrl = computed(() => {
   try {
@@ -747,14 +492,6 @@ const contactSuccess = ref<string | null>(null)
 const guideNotificationLoading = ref(false)
 const guideNotificationError = ref<string | null>(null)
 const guideNotificationSuccess = ref<string | null>(null)
-
-const aventureCoverSrc = (aventure: any) => {
-  return resolveStoredImageSrc(aventure?.coverImageUrl, aventure?.coverImageVariants) || fallbackImageForDiscipline(aventure?.discipline)
-}
-
-const aventureCoverSrcset = (aventure: any) => {
-  return buildStoredSrcset(aventure?.coverImageVariants)
-}
 
 const toStructuredDataImageUrl = (value?: string | null) => {
   const image = typeof value === 'string' ? value.trim() : ''
@@ -925,7 +662,7 @@ const seoTitle = computed(() => {
 const seoDescription = computed(
   () =>
     moniteur.value?.bio?.slice(0, 155) ||
-    'Collectif de moniteurs diplômés proposant des stages d’escalade outdoor.',
+    'Collectif de moniteurs diplômés proposant des sorties d’escalade outdoor.',
 )
 
 useSeoMeta({
@@ -999,7 +736,7 @@ const subscribeToGuideStageNotifications = async (options: { fromPending?: boole
     }
     guideNotificationSuccess.value = response?.already
       ? `Tu es déjà inscrit·e aux notifications de ${moniteurContactFirstName.value}.`
-      : `C’est noté, tu seras prévenu·e des prochains stages de ${moniteurContactFirstName.value}.`
+      : `C’est noté, tu seras prévenu·e des prochaines sorties de ${moniteurContactFirstName.value}.`
 
     if (options.fromPending) {
       await clearNotifyGuideStagesQuery()
@@ -1128,15 +865,4 @@ onMounted(() => {
   fetchUserSession()
 })
 
-const formatSessionRange = (session?: { dateDebut?: string | Date; dateFin?: string | Date } | null) =>
-  formatSessionRangeLabel(session?.dateDebut, session?.dateFin) || 'Dates à confirmer'
-
-const formatPrice = (value?: number | null) => {
-  if (!value) return 'Tarif sur demande'
-  return new Intl.NumberFormat('fr-FR', {
-    style: 'currency',
-    currency: 'EUR',
-    maximumFractionDigits: 0,
-  }).format(value)
-}
 </script>

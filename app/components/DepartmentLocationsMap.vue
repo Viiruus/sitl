@@ -25,7 +25,7 @@ const hasUnlocatedPlaces = computed(() => points.value.length < props.guides.len
         <span class="grid size-8 shrink-0 place-items-center rounded-full bg-secondaryBrand-500 text-brand-950" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-4"><path stroke-linecap="round" stroke-linejoin="round" d="m2 20 8-15 5 9 3-5 4 11ZM7 11l3 2 3-2" /></svg>
         </span>
-        Lieux des stages
+        Lieux des sorties
       </li>
       <li class="inline-flex items-center gap-2">
         <span class="w-7 border-t-2 border-secondaryBrand-300" aria-hidden="true" />
@@ -43,10 +43,10 @@ const hasUnlocatedPlaces = computed(() => points.value.length < props.guides.len
       </ClientOnly>
     </div>
     <p v-if="hasUnlocatedPlaces" class="text-sm leading-6 text-brand-100/70">
-      Certains lieux ne sont pas encore indiqués sur la carte. Retrouve-les dans les profils et les stages ci-dessus.
+      Certains lieux ne sont pas encore indiqués sur la carte. Retrouve-les dans les profils et les sorties ci-dessus.
     </p>
     <p v-else-if="!points.length" class="text-sm leading-6 text-brand-100/70">
-      Les moniteurs et les stages apparaîtront ici dès que leurs lieux seront renseignés.
+      Les moniteurs et les sorties apparaîtront ici dès que leurs lieux seront renseignés.
     </p>
   </div>
 </template>

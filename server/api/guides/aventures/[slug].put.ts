@@ -1,3 +1,4 @@
+import { outingOfferFields, validateOutingOffer, assertOutingSchedule } from '../../../utils/outing-offer'
 import { z } from 'zod'
 import { prisma } from '../../../utils/prisma'
 import { notifyStageNotificationSubscribers } from '../../../utils/stage-notifications'
@@ -45,6 +46,7 @@ const coordinateSchema = z.number().min(-180).max(180).nullable().optional()
 
 const bodySchema = z
   .object({
+    ...outingOfferFields,
     titre: z.string().trim().min(3),
     discipline: z.enum(['FALAISE', 'GRANDE_VOIE', 'BLOC', 'TRAD', 'VIA_FERRATA']),
     lieuLabel: z.string().trim().min(3),
@@ -52,7 +54,7 @@ const bodySchema = z
     longitude: coordinateSchema,
     prixParPersonne: z.number().int().min(0),
     jours: z.number().min(0.5).max(30).refine(isHalfDayStep, 'La durée doit être définie par pas de 0,5 jour.'),
-    placesMin: z.number().int().min(0).max(20),
+    placesMin: z.number().int().min(1).max(20),
     placesMax: z.number().int().min(1).max(20),
     sousTitre: z.string().trim().optional(),
     transportLabel: z.string().trim().optional(),
@@ -173,6 +175,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const body = bodySchema.parse(await readBody(event))
+  validateOutingOffer(body)
   if ((body.latitude == null) !== (body.longitude == null)) {
     throw createError({
       statusCode: 422,
@@ -204,6 +207,10 @@ export default defineEventHandler(async (event) => {
     select: {
       id: true,
       estPublie: true,
+      offreType: true,
+      jours: true,
+      nombreSeances: true,
+      periodeJours: true,
       sousTitre: true,
       niveauMinimum: true,
       descriptionCourte: true,
@@ -215,12 +222,20 @@ export default defineEventHandler(async (event) => {
         select: {
           id: true,
           placesReservees: true,
+          dateDebut: true,
+          statut: true,
         },
       },
     },
   })
   if (!existing) {
     throw createError({ statusCode: 404, statusMessage: 'Aventure introuvable' })
+  }
+
+  const structureChanged = existing.offreType !== body.offreType || existing.jours !== body.jours ||
+    (body.offreType === 'FORFAIT' && (existing.nombreSeances !== body.nombreSeances || existing.periodeJours !== body.periodeJours))
+  if (structureChanged && existing.sessions.some(departure => departure.statut !== 'ANNULE' && +departure.dateDebut > Date.now())) {
+    throw createError({ statusCode: 409, statusMessage: 'Retire les départs futurs avant de modifier la durée ou le format de la sortie. Les départs avec des réservations doivent être conservés.' })
   }
 
   const nextPublishedState = body.estPublie ?? existing.estPublie
@@ -236,12 +251,7 @@ export default defineEventHandler(async (event) => {
     nonInclus: body.nonInclus ?? existing.nonInclus,
   })
 
-  if (nextPublishedState && existing.sessions.length === 0) {
-    throw createError({
-      statusCode: 422,
-      statusMessage: 'Ajoute au moins une session avant de publier ce stage.',
-    })
-  }
+  if (nextPublishedState) await assertOutingSchedule(db, Number(session.user.id), existing.sessions)
   const overloadedSession = existing.sessions.find((session) => (session.placesReservees ?? 0) > body.placesMax)
   if (overloadedSession) {
     throw createError({
@@ -254,6 +264,9 @@ export default defineEventHandler(async (event) => {
     const updatedAventure = await tx.aventure.update({
       where: { id: existing.id },
       data: {
+        offreType: body.offreType,
+        nombreSeances: body.offreType === 'FORFAIT' ? body.nombreSeances : null,
+        periodeJours: body.offreType === 'FORFAIT' ? body.periodeJours : null,
         titre: body.titre,
         discipline: body.discipline,
         lieuLabel: body.lieuLabel,

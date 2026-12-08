@@ -3,7 +3,7 @@ const route = useRoute()
 
 useSeoMeta({
   title: 'Créer un compte grimpeur',
-  description: 'Création de compte pour accéder aux stages d’escalade.',
+  description: 'Création de compte pour accéder aux sorties d’escalade.',
   robots: 'noindex, nofollow',
 })
 

@@ -217,9 +217,9 @@ export async function notifyStageNotificationSubscribers(input: {
   const baseUrl = resolvePublicSiteUrl(input.publicUrl)
   const stageUrl = (() => {
     try {
-      return new URL(`/stages-escalade/${aventure.slug}`, baseUrl).toString()
+      return new URL(`/sorties-escalade/${aventure.slug}`, baseUrl).toString()
     } catch {
-      return `/stages-escalade/${aventure.slug}`
+      return `/sorties-escalade/${aventure.slug}`
     }
   })()
   const guideName = [aventure.guide?.firstName, aventure.guide?.lastName].filter(Boolean).join(' ') || 'Ton moniteur'

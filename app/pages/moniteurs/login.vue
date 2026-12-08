@@ -196,7 +196,7 @@ const logout = async () => {
               </li>
               <li class="flex items-start gap-2">
                 <span class="mt-[5px] h-1.5 w-1.5 rounded-full bg-secondaryBrand-400" />
-                <span>Organise directement tes stages avec les personnes inscrites.</span>
+                <span>Organise directement tes sorties avec les personnes inscrites.</span>
               </li>
             </ul>
           </div>
@@ -288,7 +288,7 @@ const logout = async () => {
               </div>
             </div>
             <p class="text-xs text-brand-100/70">
-              Je reconnais être seul organisateur et seul responsable des stages que je publie (sécurité, conformité, assurance, paiement, annulation, facturation).
+              Je reconnais être seul organisateur et seul responsable des sorties que je publie (sécurité, conformité, assurance, paiement, annulation, facturation).
               Brigade du kiff est une plateforme de mise en relation et n’est pas partie au contrat avec les grimpeur·euse·s.
             </p>
             <label class="flex items-start gap-3 text-xs text-brand-100/80">

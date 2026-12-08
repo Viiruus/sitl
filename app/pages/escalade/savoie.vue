@@ -28,7 +28,7 @@
               avec les moniteurs locaux
             </h1>
             <p class="max-w-3xl text-base leading-7 text-brand-100/85 sm:text-lg sm:leading-8">
-              Ta première sortie en falaise, une grande voie dans les Bauges ou un stage pour progresser ?
+              Ta première sortie en falaise, une grande voie dans les Bauges ou une sortie pour progresser ?
               De Chambéry à Aix-les-Bains et Albertville, rencontre les moniteurs d’escalade qui encadrent en Savoie
               et prépare une aventure à ta mesure.
             </p>
@@ -44,7 +44,7 @@
                 href="#stages"
                 class="inline-flex items-center justify-center gap-2 rounded-full border border-white/25 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
               >
-                Les stages à venir
+                Les sorties à venir
               </a>
             </div>
           </div>
@@ -92,7 +92,7 @@
               <div class="mt-6 rounded-2xl border border-secondaryBrand-300/20 bg-secondaryBrand-400/5 p-6">
                 <h3 class="text-lg font-semibold text-secondaryBrand-200">Une sortie privée ou un projet sur mesure ?</h3>
                 <p class="mt-3 text-sm leading-6 text-brand-100/80">
-                  Pas besoin d’attendre un stage aux bonnes dates. Ouvre le profil d’un moniteur et utilise
+                  Pas besoin d’attendre une sortie aux bonnes dates. Ouvre le profil d’un moniteur et utilise
                   le bouton de contact pour lui parler de tes envies, de tes disponibilités et de ton lieu
                   de séjour. Vous pourrez construire ensemble ton accompagnement.
                 </p>
@@ -122,7 +122,7 @@
               <li v-for="moniteur in prioritizedSavoieMoniteurs" :key="moniteur.id">
                 <GuideCard
                   :moniteur="moniteur"
-                  empty-stage-label="Aucun stage local annoncé"
+                  empty-stage-label="Aucune sortie locale annoncée"
                   :image-sizes="savoieMoniteurs.length === 1
                     ? '(min-width: 432px) 352px, calc(100vw - 80px)'
                     : '(min-width: 1280px) 280px, (min-width: 1024px) 30vw, (min-width: 640px) 45vw, 100vw'"
@@ -136,23 +136,23 @@
           <div class="max-w-3xl">
             <p class="text-sm font-semibold uppercase tracking-[0.3em] text-secondaryBrand-300">Choisis ta prochaine aventure</p>
             <h2 id="stages-title" class="mt-3 text-3xl font-semibold tracking-tight text-pretty sm:text-4xl">
-              Les stages d’escalade en Savoie et à proximité
+              Les sorties d’escalade en Savoie et à proximité
             </h2>
             <p class="mt-5 text-base leading-7 text-brand-100/80">
-              Envie de consacrer du temps à ta progression ? Découvre les stages qui se déroulent
+              Envie de consacrer du temps à ta progression ? Découvre les sorties qui se déroulent
               en Savoie ou près de ses frontières. Consulte les dates, le programme et les prérequis
               pour choisir ton prochain rendez-vous sur le rocher.
             </p>
           </div>
 
-          <div v-if="pendingStages" class="text-sm text-brand-100/70" role="status">Chargement des stages…</div>
+          <div v-if="pendingStages" class="text-sm text-brand-100/70" role="status">Chargement des sorties…</div>
           <div v-else-if="stagesError" class="rounded-2xl border border-white/15 p-8 text-brand-100/80" role="status">
             Les dates ne sont pas disponibles pour le moment. Tu peux contacter un moniteur depuis son profil.
           </div>
           <div v-else-if="!savoieStages.length" class="rounded-2xl border border-dashed border-white/15 p-8">
-            <h3 class="text-xl font-semibold">Ton projet n’a pas besoin d’attendre une date de stage</h3>
+            <h3 class="text-xl font-semibold">Ton projet n’a pas besoin d’attendre une date de sortie</h3>
             <p class="mt-3 text-sm leading-6 text-brand-100/80">
-              Aucun stage à venir n’est annoncé en Savoie ou à proximité pour le moment.
+              Aucune sortie à venir n’est annoncée en Savoie ou à proximité pour le moment.
               Échange avec un moniteur local pour préparer une sortie privée ou un accompagnement personnalisé.
             </p>
             <a href="#moniteurs-locaux" class="mt-5 inline-flex text-sm font-semibold text-secondaryBrand-200 hover:text-white">
@@ -175,7 +175,7 @@
             <p class="text-sm font-semibold uppercase tracking-[0.3em] text-secondaryBrand-300">Les lieux de ta prochaine sortie</p>
             <h2 id="carte-title" class="mt-3 text-3xl font-semibold tracking-tight text-pretty sm:text-4xl">La carte de l’escalade en Savoie</h2>
             <p class="mt-5 text-base leading-7 text-brand-100/80">
-              Repère le camp de base des moniteurs et les lieux des stages.
+              Repère le camp de base des moniteurs et les lieux des sorties.
               Clique sur un repère pour découvrir le profil ou le programme.
             </p>
           </div>
@@ -296,7 +296,7 @@ const climbingProjects = [
   {
     eyebrow: 'Progresser',
     title: 'Un cap à passer en falaise',
-    description: 'Grimper en tête, mieux lire une voie ou retrouver de la confiance : partage ton objectif pour choisir un stage ou un accompagnement personnalisé.',
+    description: 'Grimper en tête, mieux lire une voie ou retrouver de la confiance : partage ton objectif pour choisir une sortie ou un accompagnement personnalisé.',
     cta: 'Parler de tes objectifs',
   },
   {
@@ -334,11 +334,11 @@ const climbingAreas = [
 const frequentlyAskedQuestions = [
   {
     question: 'Peut-on découvrir l’escalade en Savoie sans avoir grimpé en salle ?',
-    answer: 'Tu peux préparer une première sortie en falaise sans expérience en salle. Indique au moniteur que tu débutes, l’âge des participants et tes éventuelles appréhensions. Il pourra te proposer un format adapté ; les stages avec des prérequis sont à vérifier sur leur fiche.',
+    answer: 'Tu peux préparer une première sortie en falaise sans expérience en salle. Indique au moniteur que tu débutes, l’âge des participants et tes éventuelles appréhensions. Il pourra te proposer un format adapté ; les sorties avec des prérequis sont à vérifier sur leur fiche.',
   },
   {
-    question: 'Faut-il choisir un stage ou une sortie privée ?',
-    answer: 'Un stage suit un programme et des dates déjà publiés : c’est une bonne option si ses objectifs correspondent aux tiens. Une sortie privée se construit directement avec le moniteur, à partir de tes disponibilités et de ton projet. Le tarif, le matériel et le rendez-vous se précisent avec lui.',
+    question: 'Faut-il choisir une sortie ou une sortie privée ?',
+    answer: 'Une sortie suit un programme et des dates déjà publiés : c’est une bonne option si ses objectifs correspondent aux tiens. Une sortie privée se construit directement avec le moniteur, à partir de tes disponibilités et de ton projet. Le tarif, le matériel et le rendez-vous se précisent avec lui.',
   },
   {
     question: 'Comment choisir entre falaise près du lac et grande voie dans les Bauges ?',
@@ -350,8 +350,8 @@ const frequentlyAskedQuestions = [
   },
 ]
 
-const seoTitle = 'Escalade en Savoie (73) : moniteurs locaux & stages'
-const seoDescription = 'Prépare ta sortie d’escalade en Savoie : moniteurs locaux, stages et accompagnement sur mesure autour de Chambéry, Aix-les-Bains, des Bauges et du Beaufortain.'
+const seoTitle = 'Escalade en Savoie (73) : moniteurs locaux & sorties'
+const seoDescription = 'Prépare ta sortie d’escalade en Savoie : moniteurs locaux, sorties et accompagnement sur mesure autour de Chambéry, Aix-les-Bains, des Bauges et du Beaufortain.'
 
 const structuredData = computed(() => {
   const guideListId = `${canonicalUrl}#moniteurs-locaux`
@@ -362,11 +362,11 @@ const structuredData = computed(() => {
   }))
   const stageItems = savoieStages.value.map((stage: any) => ({
     name: stage.titre,
-    url: `${siteBaseUrl}/stages-escalade/${stage.slug}`,
+    url: `${siteBaseUrl}/sorties-escalade/${stage.slug}`,
   }))
   const itemLists = [
     { id: guideListId, name: 'Moniteurs d’escalade qui encadrent en Savoie', items: guideItems },
-    { id: stageListId, name: 'Stages d’escalade en Savoie et à proximité', items: stageItems },
+    { id: stageListId, name: 'Sorties d’escalade en Savoie et à proximité', items: stageItems },
   ].filter(list => list.items.length > 0)
 
   return {

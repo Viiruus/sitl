@@ -18,7 +18,7 @@ const { clear, fetch, user } = useUserSession()
 const links = [
   { label: 'Vue d’ensemble', to: '/admin', icon: Squares2X2Icon },
   { label: 'Moniteurs & grimpeurs', to: '/admin/utilisateurs', icon: UsersIcon },
-  { label: 'Stages & sessions', to: '/admin/stages', icon: MapIcon },
+  { label: 'Sorties & sessions', to: '/admin/stages', icon: MapIcon },
   { label: 'Réservations', to: '/admin/reservations', icon: TicketIcon },
   { label: 'Messages WhatsApp', to: '/admin/messages-whatsapp', icon: ChatBubbleLeftRightIcon },
 ]

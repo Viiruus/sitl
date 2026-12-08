@@ -30,7 +30,7 @@
                 Les moniteurs locaux <span aria-hidden="true">→</span>
               </a>
               <a href="#stages" class="inline-flex items-center justify-center gap-2 rounded-full border border-white/25 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
-                Les stages à venir
+                Les sorties à venir
               </a>
             </div>
           </div>
@@ -88,7 +88,7 @@
               <li v-for="moniteur in prioritizedHauteSavoieMoniteurs" :key="moniteur.id">
                 <GuideCard
                   :moniteur="moniteur"
-                  empty-stage-label="Aucun stage local annoncé"
+                  empty-stage-label="Aucune sortie locale annoncée"
                   :image-sizes="hauteSavoieMoniteurs.length === 1
                     ? '(min-width: 432px) 352px, calc(100vw - 80px)'
                     : '(min-width: 1280px) 280px, (min-width: 1024px) 30vw, (min-width: 640px) 45vw, 100vw'"
@@ -121,22 +121,22 @@
           <div class="max-w-3xl">
             <p class="text-sm font-semibold uppercase tracking-[0.3em] text-secondaryBrand-300">Un programme, une cordée, une prochaine date</p>
             <h2 id="stages-title" class="mt-3 text-3xl font-semibold tracking-tight text-pretty sm:text-4xl">
-              Les prochains stages en Haute-Savoie et à proximité
+              Les prochaines sorties en Haute-Savoie et à proximité
             </h2>
             <p class="mt-5 text-base leading-7 text-brand-100/80">
-              Tu préfères rejoindre un groupe avec un objectif commun ? Découvre les stages
+              Tu préfères rejoindre un groupe avec un objectif commun ? Découvre les sorties
               en Haute-Savoie et près de sa frontière, notamment dans les Bauges côté Savoie.
               Choisis les dates et le programme qui correspondent à ton projet.
             </p>
           </div>
-          <div v-if="pendingStages" class="text-sm text-brand-100/70" role="status">Chargement des stages…</div>
+          <div v-if="pendingStages" class="text-sm text-brand-100/70" role="status">Chargement des sorties…</div>
           <div v-else-if="stagesError" class="rounded-2xl border border-white/15 p-8 text-brand-100/80" role="status">
-            Les stages ne sont pas disponibles pour le moment. Tu peux échanger directement avec un moniteur depuis son profil.
+            Les sorties ne sont pas disponibles pour le moment. Tu peux échanger directement avec un moniteur depuis son profil.
           </div>
           <div v-else-if="!hauteSavoieStages.length" class="rounded-2xl border border-dashed border-white/15 p-8">
             <h3 class="text-xl font-semibold">Et si tu choisissais tes propres dates ?</h3>
             <p class="mt-3 text-sm leading-6 text-brand-100/80">
-              Aucun stage à venir n’est annoncé en Haute-Savoie ou à proximité pour le moment.
+              Aucune sortie à venir n’est annoncée en Haute-Savoie ou à proximité pour le moment.
               Une sortie privée peut se préparer avec un moniteur local, selon tes envies et ses disponibilités.
             </p>
             <a href="#moniteurs-locaux" class="mt-5 inline-flex text-sm font-semibold text-secondaryBrand-200 hover:text-white">
@@ -159,7 +159,7 @@
             <p class="text-sm font-semibold uppercase tracking-[0.3em] text-secondaryBrand-300">Autour d’Annecy et dans les vallées</p>
             <h2 id="carte-title" class="mt-3 text-3xl font-semibold tracking-tight text-pretty sm:text-4xl">La carte de l’escalade en Haute-Savoie</h2>
             <p class="mt-5 text-base leading-7 text-brand-100/80">
-              Situe les moniteurs et les stages pour préparer ta prochaine aventure.
+              Situe les moniteurs et les sorties pour préparer ta prochaine aventure.
               Clique sur un repère pour découvrir le profil ou le programme.
             </p>
           </div>
@@ -275,7 +275,7 @@ const climbingFormats = [
   {
     eyebrow: 'Le temps d’une aventure',
     title: 'Grimper plusieurs longueurs',
-    description: 'Tu rêves d’une grande voie dans les Bauges ou les Aravis ? Parle de ton expérience en cordée et de tes objectifs pour choisir une journée découverte ou un stage de progression.',
+    description: 'Tu rêves d’une grande voie dans les Bauges ou les Aravis ? Parle de ton expérience en cordée et de tes objectifs pour choisir une journée découverte ou une sortie de progression.',
     cta: 'Échanger sur ton objectif',
   },
 ]
@@ -332,8 +332,8 @@ const frequentlyAskedQuestions = [
   },
 ]
 
-const seoTitle = 'Escalade en Haute-Savoie : Annecy, stages & moniteurs'
-const seoDescription = 'Grimpe en Haute-Savoie avec les moniteurs locaux : sorties privées autour d’Annecy, stages, initiation en falaise et grande voie dans les Bauges et les Aravis.'
+const seoTitle = 'Escalade en Haute-Savoie : Annecy, sorties & moniteurs'
+const seoDescription = 'Grimpe en Haute-Savoie avec les moniteurs locaux : sorties privées autour d’Annecy, sorties, initiation en falaise et grande voie dans les Bauges et les Aravis.'
 
 const structuredData = computed(() => {
   const itemLists = [
@@ -347,10 +347,10 @@ const structuredData = computed(() => {
     },
     {
       id: `${canonicalUrl}#stages`,
-      name: 'Stages d’escalade en Haute-Savoie et à proximité',
+      name: 'Sorties d’escalade en Haute-Savoie et à proximité',
       items: hauteSavoieStages.value.map((stage: any) => ({
         name: stage.titre,
-        url: `${siteBaseUrl}/stages-escalade/${stage.slug}`,
+        url: `${siteBaseUrl}/sorties-escalade/${stage.slug}`,
       })),
     },
   ].filter(list => list.items.length > 0)

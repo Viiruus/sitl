@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { resolveStoredImageSrc } from '~/composables/useStoredImageVariants'
 import { formatDurationDays, formatSessionRangeLabel } from '~~/shared/utils/aventure-schedule'
-import { getPublicFutureSessionThresholdMs } from '~~/shared/utils/public-stage-sessions'
+import { addLocalDays } from '~~/shared/utils/outing-availability'
 import { getStageRegionForCoordinates } from '~~/shared/utils/stage-region'
+import { outingMapScheduleLegend } from '~~/shared/constants/outing-map'
 
 const route = useRoute()
 const router = useRouter()
@@ -181,24 +182,52 @@ const sessionOverlapsSelectedDateRange = (session: any) => {
 
 const getDisplaySession = (aventure: any) => {
   if (!hasDateRangeFilter.value) return aventure?.nextSession ?? null
-  return getUpcomingSessions(aventure).find(sessionOverlapsSelectedDateRange) ?? aventure?.nextSession ?? null
+  return getUpcomingSessions(aventure).find(sessionOverlapsSelectedDateRange) ?? null
 }
 
-const filteredAventures = computed(() => {
-  const thresholdMs = getPublicFutureSessionThresholdMs()
-
-  let adventures = publishedAventures.value
-    .map((aventure: any) => {
-      const nextDate = aventure.nextSession?.dateDebut ? new Date(aventure.nextSession.dateDebut).getTime() : null
-      const hasSessions = Array.isArray(aventure.sessions) && aventure.sessions.length > 0
-      return { ...aventure, nextDate, hasSessions }
-    })
-    .filter((aventure: any) => {
-      if (aventure.nextDate) {
-        return aventure.nextDate >= thresholdMs
+const availableIds = ref(new Set<number>())
+const checkingAvailability = ref(false)
+const availabilityWarning = ref('')
+let searchVersion = 0
+let searchTimer: ReturnType<typeof setTimeout> | undefined
+watch([dateRangeStart, dateRangeEnd, publishedAventures], () => {
+  const version = ++searchVersion
+  clearTimeout(searchTimer)
+  availableIds.value = new Set()
+  availabilityWarning.value = ''
+  checkingAvailability.value = false
+  if (!import.meta.client || !hasDateRangeFilter.value) return
+  const from = dateRangeStart.value || new Date().toISOString().slice(0, 10)
+  const to = dateRangeEnd.value || addLocalDays(from, 180)
+  if (to < from || +new Date(to) - +new Date(from) > 366 * 86400000) {
+    availabilityWarning.value = 'Choisis une période de recherche de moins d’un an.'
+    return
+  }
+  checkingAvailability.value = true
+  searchTimer = setTimeout(async () => {
+    try {
+      const ids = publishedAventures.value.filter((outing: any) => outing.onDemandAvailable).map((outing: any) => outing.id)
+      const matches = new Set<number>()
+      let unavailable = 0
+      for (let index = 0; index < ids.length && version === searchVersion; index += 60) {
+        const result = await $fetch('/api/aventures/availability-search', { method: 'POST', body: { ids: ids.slice(index, index + 60), from, to } })
+        result.availableIds.forEach((id: number) => matches.add(id))
+        unavailable += result.unavailableCount
       }
-      return false
-    })
+      if (version !== searchVersion) return
+      availableIds.value = matches
+      if (unavailable) availabilityWarning.value = 'Certains agendas sont momentanément indisponibles. Consulte les fiches ou réessaie plus tard.'
+    } catch { if (version === searchVersion) availabilityWarning.value = 'Les disponibilités à la demande ne peuvent pas être vérifiées actuellement.' }
+    finally { if (version === searchVersion) checkingAvailability.value = false }
+  }, 350)
+}, { immediate: true })
+onBeforeUnmount(() => { searchVersion++; clearTimeout(searchTimer) })
+
+const filteredAventures = computed(() => {
+  let adventures = publishedAventures.value.map((aventure: any) => ({
+    ...aventure,
+    nextDate: getDisplaySession(aventure)?.dateDebut ? +new Date(getDisplaySession(aventure).dateDebut) : null,
+  }))
 
   if (selectedDisciplines.value.length) {
     adventures = adventures.filter(
@@ -208,7 +237,7 @@ const filteredAventures = computed(() => {
 
   if (hasDateRangeFilter.value) {
     adventures = adventures.filter((aventure: any) =>
-      getUpcomingSessions(aventure).some(sessionOverlapsSelectedDateRange),
+      getUpcomingSessions(aventure).some(sessionOverlapsSelectedDateRange) || availableIds.value.has(aventure.id),
     )
   }
 
@@ -263,13 +292,14 @@ const mapStages = computed(() =>
       longitude: stage.longitude,
       locationLabel: stage.lieuLabel,
       durationLabel: formatDurationDays(stage.jours),
-      sessionLabel: getDisplaySession(stage) ? formatSessionRange(getDisplaySession(stage)) : 'Date à confirmer',
+      hasScheduledDeparture: Boolean(getDisplaySession(stage)),
+      sessionLabel: getDisplaySession(stage) ? formatSessionRange(getDisplaySession(stage)) : 'À la demande · choisis ta date',
       priceLabel: formatMapPrice(stage.prixParPersonne),
       coverImageUrl: coverImageForStage(stage),
       guideName: stage.guideName,
       guideImageUrl: guideImageForStage(stage),
-      isSoldOut: stage.estComplet,
-      url: `/stages-escalade/${stage.slug}`,
+      isSoldOut: stage.estComplet && !stage.onDemandAvailable,
+      url: `/sorties-escalade/${stage.slug}`,
     })),
 )
 
@@ -278,11 +308,11 @@ const stagesWithoutCoordinatesCount = computed(
 )
 
 const mapLegend = [
-  { value: 'FALAISE', label: 'Falaise', icon: disciplineIconMap.FALAISE, color: 'bg-[#d65245]' },
-  { value: 'GRANDE_VOIE', label: 'Grande voie', icon: disciplineIconMap.GRANDE_VOIE, color: 'bg-[#b86b2f]' },
-  { value: 'BLOC', label: 'Bloc', icon: disciplineIconMap.BLOC, color: 'bg-[#4f9fcf]' },
-  { value: 'TRAD', label: 'Terrain d\'aventure', icon: disciplineIconMap.TRAD, color: 'bg-[#202020]' },
-  { value: 'VIA_FERRATA', label: 'Via ferrata', icon: disciplineIconMap.VIA_FERRATA, color: 'bg-[#6b8e23]' },
+  { value: 'FALAISE', label: 'Falaise', icon: disciplineIconMap.FALAISE },
+  { value: 'GRANDE_VOIE', label: 'Grande voie', icon: disciplineIconMap.GRANDE_VOIE },
+  { value: 'BLOC', label: 'Bloc', icon: disciplineIconMap.BLOC },
+  { value: 'TRAD', label: 'Terrain d\'aventure', icon: disciplineIconMap.TRAD },
+  { value: 'VIA_FERRATA', label: 'Via ferrata', icon: disciplineIconMap.VIA_FERRATA },
 ]
 
 const currentNotificationCriteria = computed(() => ({
@@ -416,11 +446,11 @@ onMounted(async () => {
     >
 
       <div v-if="pending" class="text-sm text-brand-100/70">
-        Chargement des aventures...
+        Chargement des sorties...
       </div>
 
       <div v-else-if="error" class="text-sm text-red-400">
-        Impossible de charger les aventures.
+        Impossible de charger les sorties.
       </div>
 
       <div v-else class="space-y-4">
@@ -543,7 +573,7 @@ onMounted(async () => {
                   <path stroke-linecap="round" stroke-linejoin="round" d="M10 20a2 2 0 0 0 4 0" />
                 </svg>
                 <span v-if="notificationLoading">Inscription en cours…</span>
-                <span v-else>Je souhaite être notifié des prochains stages répondant à ces critères</span>
+                <span v-else>Je souhaite être notifié des prochaines sorties répondant à ces critères</span>
               </button>
               <p v-if="notificationSuccess" class="text-xs font-medium text-secondaryBrand-200">
                 {{ notificationSuccess }}
@@ -585,23 +615,29 @@ onMounted(async () => {
           <div class="rounded-3xl border border-white/10 bg-white/5 p-5 shadow-2xl shadow-black/30 backdrop-blur">
             <div class="flex flex-wrap items-start justify-between gap-4">
               <div class="space-y-2">
-                <p class="text-xs uppercase tracking-[0.3em] text-brand-200/70">Carte des stages</p>
+                <p class="text-xs uppercase tracking-[0.3em] text-brand-200/70">Carte des sorties</p>
               </div>
-              <div class="flex flex-wrap gap-3">
+              <div class="flex flex-wrap gap-3" aria-label="Types d’activité">
                 <span
                   v-for="item in mapLegend"
                   :key="item.value"
                   class="inline-flex items-center gap-2 rounded-full border border-white/10 bg-brand-950/70 px-3 py-1.5 text-xs text-white"
                 >
                   <span
-                    class="inline-flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-extrabold text-white"
-                    :class="item.color"
+                    class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondaryBrand-400 text-white"
                   >
-                    <img :src="item.icon" alt="" class="h-4 w-4 object-contain" aria-hidden="true">
+                    <img :src="item.icon" alt="" class="h-7 w-7 object-contain" aria-hidden="true">
                   </span>
                   {{ item.label }}
                 </span>
               </div>
+            </div>
+
+            <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-white/10 pt-4" aria-label="Couleurs des repères">
+              <span v-for="(item, key) in outingMapScheduleLegend" :key="key" class="inline-flex items-center gap-2 text-xs text-brand-100">
+                <span class="h-3 w-3 shrink-0 rounded-full border border-white/80" :style="{ backgroundColor: item.color }" aria-hidden="true"></span>
+                {{ item.label }}
+              </span>
             </div>
 
             <div v-if="mapStages.length" class="mt-5 overflow-hidden rounded-3xl ring-1 ring-white/10">
@@ -609,30 +645,41 @@ onMounted(async () => {
             </div>
 
             <p v-else class="mt-5 rounded-2xl border border-white/10 bg-brand-950/60 px-4 py-3 text-sm text-brand-100/80">
-              Aucun stage filtré n’a encore de coordonnées GPS.
+              Aucune sortie filtrée n’a encore de coordonnées GPS.
             </p>
 
             <p
               v-if="mapStages.length && stagesWithoutCoordinatesCount > 0"
               class="mt-4 text-sm text-brand-200/75"
             >
-              {{ stagesWithoutCoordinatesCount }} stage<span v-if="stagesWithoutCoordinatesCount > 1">s</span> filtré<span v-if="stagesWithoutCoordinatesCount > 1">s</span>
+              {{ stagesWithoutCoordinatesCount }} sortie<span v-if="stagesWithoutCoordinatesCount > 1">s</span> filtrée<span v-if="stagesWithoutCoordinatesCount > 1">s</span>
               n’apparaît<span v-if="stagesWithoutCoordinatesCount > 1">ssent</span> pas encore sur la carte faute de coordonnées GPS.
             </p>
           </div>
         </div>
 
-        <div id="stage-results" v-else class="scroll-mt-28 grid grid-cols-[repeat(auto-fill,minmax(min(100%,28rem),1fr))] gap-6">
-          <StageCard
-            v-for="a in filteredAventures"
-            :key="a.id"
-            :stage="a"
-            :session="getDisplaySession(a)"
-          />
+        <div id="stage-results" v-else class="scroll-mt-28 space-y-14 sm:space-y-16">
+          <section v-for="group in [
+            { kind: 'departure', title: 'Les prochains départs', items: filteredAventures.filter(a => a.nextDate) },
+            { kind: 'on-demand', title: 'À la demande · choisis ta date', items: filteredAventures.filter(a => !a.nextDate) },
+          ].filter(group => group.items.length)" :key="group.title">
+            <header class="mb-5 flex items-center gap-3 border-b border-white/10 pb-4">
+              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondaryBrand-300/10 text-secondaryBrand-300" aria-hidden="true">
+                <svg v-if="group.kind === 'departure'" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M7 3v4m10-4v4M3 11h18m-12 5h6" /></svg>
+                <svg v-else class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+              </span>
+              <h2 class="min-w-0 text-xl font-semibold tracking-tight text-secondaryBrand-300 sm:text-2xl">{{ group.title }}</h2>
+            </header>
+            <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,28rem),1fr))] gap-6">
+              <StageCard v-for="a in group.items" :key="a.id" :stage="a" :session="getDisplaySession(a)" />
+            </div>
+          </section>
         </div>
+        <p v-if="checkingAvailability" role="status" class="text-sm text-brand-100">Vérification des créneaux à la demande…</p>
+        <p v-if="availabilityWarning" role="status" class="text-sm text-amber-200">{{ availabilityWarning }}</p>
 
         <p v-if="!filteredAventures.length" class="text-sm text-brand-200/80">
-          Pas d’aventures qui correspondent à ces filtres pour le moment. Essaie d’élargir ta recherche 😉
+          Pas de sorties qui correspondent à ces filtres pour le moment. Essaie d’élargir ta recherche 😉
         </p>
       </div>
     </div>

@@ -4,6 +4,7 @@ import { extractGooglePlaceId, fetchGooglePlaceSummary } from "../../utils/googl
 import { buildGuideSlug } from "~~/shared/utils/guide-slug"
 import { getPublicFutureSessionThreshold, isPublicFutureSession } from "~~/shared/utils/public-stage-sessions"
 import { articleMarkdownExcerpt } from "~~/shared/utils/article-content"
+import { availabilitySchema } from "~~/shared/utils/outing-availability"
 
 const normalizeStringList = (value: unknown) =>
   Array.isArray(value)
@@ -32,7 +33,7 @@ const isStageSoldOut = (sessions: any[], placesMax?: number | null) => {
   return futureSessions.every((session: any) => Number(session?.placesReservees ?? 0) >= capacity)
 }
 
-const mapAventureForGuide = (a: any) => {
+const mapAventureForGuide = (a: any, onDemandAvailable: boolean) => {
   const coverImageUrl = sanitizePublicImageUrl(a.coverImageUrl, { allowInline: true })
   const coverImageVariants = sanitizePublicImageVariants(a.coverImageVariants, { allowInline: true })
   const nextSession = findNextSession(a.sessions ?? [])
@@ -43,12 +44,27 @@ const mapAventureForGuide = (a: any) => {
     titre: a.titre,
     sousTitre: a.sousTitre,
     discipline: a.discipline,
+    offreType: a.offreType,
+    nombreSeances: a.nombreSeances,
+    periodeJours: a.periodeJours,
+    placesMin: a.placesMin,
+    placesMax: a.placesMax,
+    onDemandAvailable,
     lieuLabel: a.lieuLabel,
     jours: a.jours,
     prixParPersonne: a.prixParPersonne,
     coverImageUrl,
     coverImageVariants,
     estComplet: isStageSoldOut(a.sessions ?? [], a.placesMax),
+    sessions: (a.sessions ?? []).map((session: any) => ({
+      id: session.id,
+      dateDebut: session.dateDebut,
+      dateFin: session.dateFin,
+      placesTotales: session.placesTotales,
+      placesReservees: session.placesReservees,
+      prixSpecifique: session.prixSpecifique,
+      statut: session.statut,
+    })),
     nextSession: nextSession
       ? {
           dateDebut: nextSession.dateDebut,
@@ -77,7 +93,7 @@ export default defineEventHandler(async (event) => {
   if (!Number.isNaN(numericId)) {
     guide = await db.user.findUnique({
       where: { id: numericId },
-      include: { guideProfile: true },
+      include: { guideProfile: true, calendarConnection: { select: { availability: true } } },
     })
   }
 
@@ -86,7 +102,7 @@ export default defineEventHandler(async (event) => {
       where: {
         role: "GUIDE",
       },
-      include: { guideProfile: true },
+      include: { guideProfile: true, calendarConnection: { select: { availability: true } } },
     })
     guide =
       candidateGuides.find(
@@ -105,7 +121,10 @@ export default defineEventHandler(async (event) => {
     db.aventure.findMany({
       where: { guideId: guide.id, estPublie: true },
       include: {
-        sessions: true,
+        sessions: {
+          where: { dateDebut: { gte: getPublicFutureSessionThreshold() }, statut: { in: ['OUVERT', 'COMPLET'] } },
+          orderBy: { dateDebut: 'asc' },
+        },
       },
       orderBy: { createdAt: "desc" },
     }),
@@ -125,6 +144,8 @@ export default defineEventHandler(async (event) => {
   ])
 
   const allSessions = aventures.flatMap((a) => a.sessions || [])
+  const availability = availabilitySchema.safeParse(guide.calendarConnection?.availability)
+  const onDemandAvailable = availability.success && availability.data.windows.length > 0
   const nextSessionDate = findNextSession(allSessions)?.dateDebut ?? null
   const firstAventureWithCover = aventures.find((a) => sanitizePublicImageUrl(a.coverImageUrl, { allowInline: true }))
   const profileImageUrl = sanitizePublicImageUrl(guide.guideProfile?.profileImageUrl, { allowInline: true })
@@ -184,7 +205,7 @@ export default defineEventHandler(async (event) => {
 
   return {
     moniteur,
-    aventures: aventures.map(mapAventureForGuide),
+    aventures: aventures.map(aventure => mapAventureForGuide(aventure, onDemandAvailable)),
     articles: articles.map(article => ({
       id: article.id,
       slug: article.slug,

@@ -5,8 +5,8 @@ definePageMeta({
 })
 
 useSeoMeta({
-  title: 'Créer une aventure',
-  description: 'Renseigne les détails pour publier une aventure d’escalade.',
+  title: 'Créer une sortie',
+  description: 'Renseigne les détails pour publier une sortie d’escalade.',
   robots: 'noindex, nofollow',
 })
 

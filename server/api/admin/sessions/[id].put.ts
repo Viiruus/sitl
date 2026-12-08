@@ -13,7 +13,7 @@ export default defineEventHandler(async (event) => {
   const existing = await db.aventureSession.findUnique({ where: { id }, select: { id: true, placesReservees: true } })
   if (!existing) throw createError({ statusCode: 404, statusMessage: 'Session introuvable' })
   if (body.placesTotales < existing.placesReservees) throw createError({ statusCode: 422, statusMessage: 'Le nombre de places est inférieur aux places réservées.' })
-  if (!await db.aventure.findUnique({ where: { id: body.aventureId }, select: { id: true } })) throw createError({ statusCode: 404, statusMessage: 'Stage introuvable' })
+  if (!await db.aventure.findUnique({ where: { id: body.aventureId }, select: { id: true } })) throw createError({ statusCode: 404, statusMessage: 'Sortie introuvable' })
 
   const session = await db.aventureSession.update({
     where: { id },
