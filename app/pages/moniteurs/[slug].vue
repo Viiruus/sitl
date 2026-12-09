@@ -132,7 +132,7 @@
                     <svg v-else class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
                   </span>
                   <h3 :id="`${group.id}-title`" class="text-xl font-semibold tracking-tight text-secondaryBrand-300 sm:text-2xl">{{ group.title }}</h3>
-                  <span class="ml-auto text-sm text-brand-100/70">{{ group.entries.length }} {{ group.kind === 'departure' ? (group.entries.length > 1 ? 'départs' : 'départ') : (group.entries.length > 1 ? 'sorties' : 'sortie') }}</span>
+                  <span class="ml-auto text-sm text-brand-100/70">{{ group.entries.length }} {{ group.entries.length > 1 ? 'sorties' : 'sortie' }}</span>
                 </header>
                 <div class="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
                   <StageCard
@@ -146,8 +146,10 @@
                     class="h-full"
                     data-guide-outing
                   >
+                    <template v-if="entry.sessionCount > 1" #action-label>Voir les départs</template>
                     <template #departure-status>
                       <p class="mb-3 h-8 line-clamp-2 text-xs leading-4 text-brand-100/80">
+                        <span v-if="entry.sessionCount > 1">{{ entry.sessionCount }} départs programmés · </span>
                         {{ entry.session ? departureProgress(entry.session.placesReservees || 0, entry.outing.placesMin || 1) : `Départ confirmé à partir de ${entry.outing.placesMin || 1} participant${(entry.outing.placesMin || 1) > 1 ? 's' : ''}.` }}
                       </p>
                     </template>
@@ -300,12 +302,16 @@ const aventures = computed(() =>
 const articles = computed<any[]>(() => data.value?.articles ?? [])
 const outingGroups = computed(() => {
   const thresholdMs = getPublicFutureSessionThresholdMs()
-  const departures = aventures.value.flatMap((outing: any) => (outing.sessions || [])
-    .filter((session: any) => ['OUVERT', 'COMPLET'].includes(session.statut) && +new Date(session.dateDebut) >= thresholdMs)
-    .map((session: any) => ({ key: `${outing.id}-${session.id}`, outing, session })))
+  const departures = aventures.value.map((outing: any) => {
+    const sessions = (outing.sessions || [])
+      .filter((session: any) => ['OUVERT', 'COMPLET'].includes(session.statut) && +new Date(session.dateDebut) >= thresholdMs)
+      .sort((a: any, b: any) => +new Date(a.dateDebut) - +new Date(b.dateDebut))
+    return { key: `${outing.id}-departures`, outing, session: sessions[0], sessionCount: sessions.length }
+  })
+    .filter((entry: any) => entry.session)
     .sort((a: any, b: any) => +new Date(a.session.dateDebut) - +new Date(b.session.dateDebut))
   const onDemand = aventures.value.filter((outing: any) => outing.onDemandAvailable)
-    .map((outing: any) => ({ key: `${outing.id}-on-demand`, outing, session: null }))
+    .map((outing: any) => ({ key: `${outing.id}-on-demand`, outing, session: null, sessionCount: 0 }))
   return [
     { id: 'guide-departures', kind: 'departure', title: 'Les prochains départs', entries: departures },
     { id: 'guide-on-demand', kind: 'on-demand', title: 'À la demande · choisis ta date', entries: onDemand },

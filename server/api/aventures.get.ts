@@ -3,6 +3,7 @@ import { prisma } from "../utils/prisma";
 import { sanitizePublicImageUrl, sanitizePublicImageVariants } from "../utils/public-image";
 import { buildGuideSlug } from "~~/shared/utils/guide-slug";
 import { getPublicFutureSessionThreshold } from "~~/shared/utils/public-stage-sessions";
+import { hasBookableWindows } from "~~/shared/utils/outing-availability";
 
 export default defineEventHandler(async (event) => {
   setHeader(event, "cache-control", "no-store");
@@ -43,7 +44,7 @@ export default defineEventHandler(async (event) => {
             firstName: true,
             lastName: true,
             department: true,
-            calendarConnection: { select: { id: true } },
+            calendarConnection: { select: { availability: true } },
             guideProfile: {
               select: { profileImageUrl: true, profileImageVariants: true, baseLocation: true, gender: true },
             },
@@ -81,7 +82,7 @@ export default defineEventHandler(async (event) => {
           firstName: true,
           lastName: true,
           department: true,
-          calendarConnection: { select: { id: true } },
+          calendarConnection: { select: { availability: true } },
           guideProfile: {
             select: { profileImageUrl: true, profileImageVariants: true, baseLocation: true, gender: true },
           },
@@ -98,7 +99,7 @@ export default defineEventHandler(async (event) => {
   });
 
   return {
-    aventures: aventures.map((a) => ({
+    aventures: aventures.filter(isPubliclyBookable).map((a) => ({
       ...sanitizePublicImageFieldSet(a.coverImageUrl, a.coverImageVariants, "cover", true),
       ...sanitizePublicImageFieldSet(a.guide?.guideProfile?.profileImageUrl, a.guide?.guideProfile?.profileImageVariants, "guide", true),
       id: a.id,
@@ -112,7 +113,7 @@ export default defineEventHandler(async (event) => {
       nombreSeances: a.nombreSeances,
       periodeJours: a.periodeJours,
       placesMin: a.placesMin,
-      onDemandAvailable: Boolean(a.guide?.calendarConnection),
+      onDemandAvailable: hasBookableWindows(a.guide?.calendarConnection?.availability),
       lieuLabel: a.lieuLabel,
       latitude: a.latitude,
       longitude: a.longitude,
@@ -154,6 +155,7 @@ const isStageSoldOut = (sessions: any[], placesMax?: number | null) => {
 
 const selectHomepageAventures = (aventures: any[], limit: number) => {
   const list = aventures
+    .filter(isPubliclyBookable)
     .map((a) => {
       const nextSession = findNextSession(a.sessions);
       const nextSessionDate = nextSession?.dateDebut ? new Date(nextSession.dateDebut).getTime() : null;
@@ -172,7 +174,7 @@ const selectHomepageAventures = (aventures: any[], limit: number) => {
       nombreSeances: a.nombreSeances,
       periodeJours: a.periodeJours,
       placesMin: a.placesMin,
-      onDemandAvailable: Boolean(a.guide?.calendarConnection),
+      onDemandAvailable: hasBookableWindows(a.guide?.calendarConnection?.availability),
         lieuLabel: a.lieuLabel,
         latitude: a.latitude,
         longitude: a.longitude,
@@ -203,6 +205,9 @@ const selectHomepageAventures = (aventures: any[], limit: number) => {
 
   return list;
 };
+
+const isPubliclyBookable = (aventure: any) =>
+  aventure.sessions.length > 0 || hasBookableWindows(aventure.guide?.calendarConnection?.availability);
 
 const findNextSession = (sessions: any[]) => {
   const thresholdMs = getPublicFutureSessionThreshold().getTime();

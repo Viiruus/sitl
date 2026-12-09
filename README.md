@@ -116,6 +116,13 @@ de plusieurs jours : les mêmes horaires s’appliquent alors à chaque jour,
 week-ends et date de fin inclus. Les deux dates sont obligatoires pour une
 période. Les exclusions, l’agenda, le préavis et l’horizon restent applicables.
 
+Le catalogue public masque les sorties sans départ futur si leur moniteur
+n’a pas d’agenda connecté avec des plages réservables valides, comme les
+profils moniteurs. Chaque connexion ou reconnexion OAuth réussie remet les
+sorties du moniteur en non publié, dans la même transaction que la connexion.
+Les sessions et inscriptions sont conservées ; une connexion refusée ou en
+échec ne change aucun statut de publication.
+
 Une journée entière à la demande exige une plage continue d’au moins huit
 heures sur chacune des journées concernées. Une demi-journée occupe quatre
 heures ; pour une durée en x,5 jours, elle se place le dernier jour. Les horaires

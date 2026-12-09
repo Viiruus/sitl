@@ -173,7 +173,7 @@ const actionLabel = computed(() => displaySession.value
           <span v-if="stage.offreType === 'FORFAIT'" class="block text-xs font-normal text-brand-200">Le forfait complet</span>
         </span>
         <span v-if="!showGuide" class="max-w-40 rounded-xl bg-secondaryBrand-400/10 px-3 py-2 text-center text-sm font-semibold leading-5 text-secondaryBrand-200 transition hover:bg-secondaryBrand-400/20">
-          {{ actionLabel }}
+          <slot name="action-label">{{ actionLabel }}</slot>
         </span>
       </div>
     </div>

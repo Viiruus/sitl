@@ -4,7 +4,7 @@ import { extractGooglePlaceId, fetchGooglePlaceSummary } from "../../utils/googl
 import { buildGuideSlug } from "~~/shared/utils/guide-slug"
 import { getPublicFutureSessionThreshold, isPublicFutureSession } from "~~/shared/utils/public-stage-sessions"
 import { articleMarkdownExcerpt } from "~~/shared/utils/article-content"
-import { availabilitySchema } from "~~/shared/utils/outing-availability"
+import { hasBookableWindows } from "~~/shared/utils/outing-availability"
 
 const normalizeStringList = (value: unknown) =>
   Array.isArray(value)
@@ -144,8 +144,7 @@ export default defineEventHandler(async (event) => {
   ])
 
   const allSessions = aventures.flatMap((a) => a.sessions || [])
-  const availability = availabilitySchema.safeParse(guide.calendarConnection?.availability)
-  const onDemandAvailable = availability.success && availability.data.windows.length > 0
+  const onDemandAvailable = hasBookableWindows(guide.calendarConnection?.availability)
   const nextSessionDate = findNextSession(allSessions)?.dateDebut ?? null
   const firstAventureWithCover = aventures.find((a) => sanitizePublicImageUrl(a.coverImageUrl, { allowInline: true }))
   const profileImageUrl = sanitizePublicImageUrl(guide.guideProfile?.profileImageUrl, { allowInline: true })

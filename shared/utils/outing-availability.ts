@@ -28,6 +28,10 @@ export const availabilitySchema = z.object({
 export type AvailabilitySettings = z.infer<typeof availabilitySchema>
 export type OutingSlot = { start: string; end: string }
 export const defaultAvailability: AvailabilitySettings = { timeZone: 'Europe/Paris', minNoticeHours: 72, horizonDays: 180, windows: [], blockedWindows: [] }
+export function hasBookableWindows(availability: unknown) {
+  const parsed = availabilitySchema.safeParse(availability)
+  return parsed.success && parsed.data.windows.length > 0
+}
 export const OUTING_HALF_DAY_HOURS = 4
 export const OUTING_FULL_DAY_HOURS = OUTING_HALF_DAY_HOURS * 2
 

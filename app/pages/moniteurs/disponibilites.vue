@@ -86,6 +86,8 @@ const logout = async () => { await clear(); await fetch(); router.push('/moniteu
       <p v-if="data?.connectionError || route.query.calendar === 'refused'" role="alert" class="mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">{{ data?.connectionError || 'La connexion à Google Agenda n’a pas été autorisée.' }}</p>
       <button v-if="data?.connectionError" type="button" class="mt-3 text-sm font-semibold text-sky-800 underline" @click="refresh()">Réessayer l’accès aux agendas</button>
       <a href="/api/guides/calendar/connect" class="mt-5 inline-flex rounded-xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400">{{ data?.connected ? 'Reconnecter Google Agenda' : 'Connecter Google Agenda' }}</a>
+      <p class="mt-3 text-sm text-slate-600">Chaque connexion ou reconnexion à Google Agenda repasse tes sorties en « non publié ». Vérifie tes disponibilités, puis republie les sorties souhaitées depuis Mes sorties. Les sessions et inscriptions sont conservées.</p>
+      <p v-if="route.query.calendar === 'connected'" role="status" class="mt-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">Google Agenda est connecté. Tes sorties sont maintenant en « non publié » : vérifie tes disponibilités avant de les republier.</p>
       <p v-if="data?.connected && !data.connectionError" class="mt-3 text-sm font-semibold text-emerald-700">Agenda connecté</p>
     </section>
     <form v-if="data?.connected" class="space-y-6" @submit.prevent="save" @click="openHelp = null" @keydown.esc="openHelp = null">
