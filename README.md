@@ -154,6 +154,11 @@ l’historique et la fiche publiée revient à la demande sans prochain départ.
 Les départs créés manuellement sont pris en compte dans les disponibilités
 du site ; les événements Google sont créés pour les départs à la demande.
 
+Depuis la gestion des inscriptions, un moniteur peut supprimer définitivement
+une réservation de ses propres sorties après confirmation. La suppression et
+le recalcul des places sont atomiques. Un départ futur complet est rouvert si
+des places se libèrent ; les départs supprimés ou en brouillon gardent leur statut.
+
 Un forfait indique le nombre de séances, la durée d’une séance, le prix
 complet par personne et une période en jours depuis la première séance.
 Une réservation couvre tout le forfait. Seule la première séance bloque

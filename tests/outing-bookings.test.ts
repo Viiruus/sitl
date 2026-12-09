@@ -11,7 +11,7 @@ import { getAssociationMembershipOffer } from '../shared/constants/association-m
 // SQLite jetable et Google simulé. Aucun message, événement ou changement sur le site réel.
 const directory = mkdtempSync(join(tmpdir(), 'bdk-outings-'))
 const originalFetch = globalThis.fetch
-let db: any, calendar: any, booking: any, onDemand: any, cancel: any, remove: any, availability: any, catalog: any, guideProfile: any, saveDeparture: any, schedule: any, calendarCallback: any
+let db: any, calendar: any, booking: any, onDemand: any, cancel: any, remove: any, availability: any, catalog: any, guideProfile: any, saveDeparture: any, schedule: any, calendarCallback: any, guideRemoveBooking: any
 let currentUser: any
 let oauthTokens: any
 let requests: { path: string; method: string; body: any }[]
@@ -57,6 +57,7 @@ before(async () => {
   saveDeparture = (await import('../server/utils/guide-departures')).saveGuideDeparture
   schedule = (await import('../server/utils/outing-offer')).assertOutingSchedule
   calendarCallback = (await import('../server/api/guides/calendar/callback.get')).default
+  guideRemoveBooking = (await import('../server/api/guides/aventures/[slug]/bookings/[bookingId].delete')).default
   await db.user.createMany({ data: [
     { id: 1, email: 'guide@example.test', role: 'GUIDE', firstName: 'Alex', lastName: 'Guide', onboarded: true },
     { id: 5, email: 'other-guide@example.test', role: 'GUIDE', firstName: 'Autre', lastName: 'Guide', onboarded: true },
@@ -362,6 +363,117 @@ test('dernière annulation conserve le départ ; suppression explicite libère G
   const outing = (await catalog(event())).aventures[0]
   assert.equal(outing.estPublie, true); assert.equal(outing.nextSession, null)
   assert.equal(requests.some(request => request.method === 'DELETE'), true)
+})
+
+test('suppression moniteur : les participants restants sont recalculés sans compter les réservations annulées', async () => {
+  await db.aventure.update({ where: { id: 1 }, data: { placesMax: 5 } })
+  const departure = await db.aventureSession.create({ data: { aventureId: 1, dateDebut: start, dateFin: end, placesTotales: 5, placesReservees: 3, statut: 'OUVERT' } })
+  const target = await db.booking.create({ data: { sessionId: departure.id, userId: 2, participants: 2, montant: 200, statut: 'CONFIRMEE' } })
+  await db.booking.createMany({ data: [
+    { sessionId: departure.id, userId: 3, participants: 1, montant: 100, statut: 'CONFIRMEE' },
+    { sessionId: departure.id, userId: 4, participants: 2, montant: 200, statut: 'ANNULEE' },
+  ] })
+  currentUser = { id: 1, role: 'GUIDE' }
+  const result = await guideRemoveBooking(event({}, 'falaise', { bookingId: String(target.id) }))
+  assert.equal(result.deleted, true)
+  assert.equal(result.placesReservees, 1)
+  assert.equal(await db.booking.findUnique({ where: { id: target.id } }), null)
+  assert.equal((await db.aventureSession.findUnique({ where: { id: departure.id } })).placesReservees, 1)
+  assert.equal(await db.booking.count(), 2)
+  assert.equal(requests.length, 0)
+})
+
+test('suppression moniteur : un départ complet futur redevient réservable après libération des places', async () => {
+  const departure = await db.aventureSession.create({ data: { aventureId: 1, dateDebut: start, dateFin: end, placesTotales: 2, placesReservees: 2, statut: 'COMPLET' } })
+  const target = await db.booking.create({ data: { sessionId: departure.id, userId: 2, participants: 1, montant: 100, statut: 'CONFIRMEE' } })
+  await db.booking.create({ data: { sessionId: departure.id, userId: 3, participants: 1, montant: 100, statut: 'CONFIRMEE' } })
+  currentUser = { id: 1, role: 'GUIDE' }
+  await guideRemoveBooking(event({}, 'falaise', { bookingId: String(target.id) }))
+  const updated = await db.aventureSession.findUnique({ where: { id: departure.id } })
+  assert.equal(updated.statut, 'OUVERT'); assert.equal(updated.placesReservees, 1)
+  currentUser = { id: 4, role: 'CLIMBER', onboarded: true }
+  assert.equal((await booking(event({ sessionId: departure.id }))).booking.statut, 'CONFIRMEE')
+  assert.equal((await db.aventureSession.findUnique({ where: { id: departure.id } })).placesReservees, 2)
+})
+
+test('suppression moniteur : la dernière réservation disparaît mais le départ et son événement Google sont conservés', async () => {
+  const result = await onDemand(event({ start }))
+  const previousRequests = requests.length
+  googleFails = true
+  currentUser = { id: 1, role: 'GUIDE' }
+  await guideRemoveBooking(event({}, 'falaise', { bookingId: String(result.booking.id) }))
+  const kept = await db.aventureSession.findUnique({ where: { id: result.sessionId } })
+  assert.equal(await db.booking.count(), 0)
+  assert.equal(kept.statut, 'OUVERT'); assert.equal(kept.placesReservees, 0); assert.ok(kept.googleEventId)
+  assert.equal((await db.aventure.findUnique({ where: { id: 1 } })).estPublie, true)
+  assert.equal(requests.length, previousRequests)
+})
+
+test('suppression moniteur : authentification, propriété de la sortie et identifiant sont contrôlés', async () => {
+  const departure = await db.aventureSession.create({ data: { aventureId: 1, dateDebut: start, dateFin: end, placesTotales: 2, placesReservees: 1 } })
+  const target = await db.booking.create({ data: { sessionId: departure.id, userId: 2, participants: 1, montant: 100 } })
+  const request = event({}, 'falaise', { bookingId: String(target.id) })
+  currentUser = null; await assert.rejects(() => guideRemoveBooking(request), status(401))
+  currentUser = { id: 2, role: 'CLIMBER' }; await assert.rejects(() => guideRemoveBooking(request), status(403))
+  currentUser = { id: 5, role: 'GUIDE', isAdmin: true }; await assert.rejects(() => guideRemoveBooking(request), status(404))
+  currentUser = { id: 1, role: 'GUIDE' }
+  await assert.rejects(() => guideRemoveBooking(event({}, 'other-outing', { bookingId: String(target.id) })), status(404))
+  await assert.rejects(() => guideRemoveBooking(event({}, 'falaise', { bookingId: '999999' })), status(404))
+  for (const id of ['0', '-1', '1.5', 'invalid', '9007199254740992']) {
+    await assert.rejects(() => guideRemoveBooking(event({}, 'falaise', { bookingId: id })), status(400))
+  }
+  assert.equal(await db.booking.count(), 1)
+  assert.equal((await db.aventureSession.findUnique({ where: { id: departure.id } })).placesReservees, 1)
+})
+
+test('suppression moniteur : retirer une réservation annulée ne libère pas deux fois les places et ne rouvre pas un départ supprimé', async () => {
+  for (const statut of ['OUVERT', 'ANNULE', 'BROUILLON']) {
+    const departure = await db.aventureSession.create({ data: { aventureId: 1, dateDebut: start, dateFin: end, placesTotales: 2, placesReservees: 1, statut } })
+    const target = await db.booking.create({ data: { sessionId: departure.id, userId: 2, participants: 2, montant: 200, statut: 'ANNULEE' } })
+    await db.booking.create({ data: { sessionId: departure.id, userId: 3, participants: 1, montant: 100 } })
+    currentUser = { id: 1, role: 'GUIDE' }
+    await guideRemoveBooking(event({}, 'falaise', { bookingId: String(target.id) }))
+    const updated = await db.aventureSession.findUnique({ where: { id: departure.id } })
+    assert.equal(updated.placesReservees, 1); assert.equal(updated.statut, statut)
+  }
+})
+
+test('suppression moniteur : deux suppressions simultanées d’une même réservation ne décomptent les places qu’une fois', async () => {
+  const departure = await db.aventureSession.create({ data: { aventureId: 1, dateDebut: start, dateFin: end, placesTotales: 2, placesReservees: 1 } })
+  const target = await db.booking.create({ data: { sessionId: departure.id, userId: 2, participants: 1, montant: 100 } })
+  currentUser = { id: 1, role: 'GUIDE' }
+  const results = await Promise.allSettled([1, 2].map(() => guideRemoveBooking(event({}, 'falaise', { bookingId: String(target.id) }))))
+  assert.equal(results.filter(result => result.status === 'fulfilled').length, 1)
+  const rejected = results.find(result => result.status === 'rejected') as PromiseRejectedResult
+  assert.equal(rejected.reason.statusCode, 404)
+  assert.equal(await db.booking.count(), 0)
+  assert.equal((await db.aventureSession.findUnique({ where: { id: departure.id } })).placesReservees, 0)
+})
+
+test('suppression moniteur et nouvelle inscription simultanées conservent un décompte cohérent', async () => {
+  const departure = await db.aventureSession.create({ data: { aventureId: 1, dateDebut: start, dateFin: end, placesTotales: 2, placesReservees: 1 } })
+  const target = await db.booking.create({ data: { sessionId: departure.id, userId: 2, participants: 1, montant: 100 } })
+  currentUser = { id: 1, role: 'GUIDE' }
+  const results = await Promise.all([
+    guideRemoveBooking(event({}, 'falaise', { bookingId: String(target.id) })),
+    booking({ ...event({ sessionId: departure.id }), authUser: { id: 3, role: 'CLIMBER', onboarded: true } }),
+  ])
+  assert.equal(results[0].deleted, true)
+  assert.equal(results[1].booking.userId, 3)
+  assert.equal(await db.booking.count(), 1)
+  assert.equal((await db.aventureSession.findUnique({ where: { id: departure.id } })).placesReservees, 1)
+})
+
+test('suppression moniteur : un échec du recalcul conserve la réservation et les places initiales', async () => {
+  const departure = await db.aventureSession.create({ data: { aventureId: 1, dateDebut: start, dateFin: end, placesTotales: 2, placesReservees: 1 } })
+  const target = await db.booking.create({ data: { sessionId: departure.id, userId: 2, participants: 1, montant: 100 } })
+  currentUser = { id: 1, role: 'GUIDE' }
+  await db.$executeRawUnsafe("CREATE TRIGGER reject_test_booking_recount BEFORE UPDATE OF placesReservees ON AventureSession BEGIN SELECT RAISE(ABORT, 'simulated failure'); END")
+  try {
+    await assert.rejects(() => guideRemoveBooking(event({}, 'falaise', { bookingId: String(target.id) })))
+    assert.ok(await db.booking.findUnique({ where: { id: target.id } }))
+    assert.equal((await db.aventureSession.findUnique({ where: { id: departure.id } })).placesReservees, 1)
+  } finally { await db.$executeRawUnsafe('DROP TRIGGER reject_test_booking_recount') }
 })
 
 test('une réservation active interdit la suppression ; déplacements synchronisés dans Google', async () => {

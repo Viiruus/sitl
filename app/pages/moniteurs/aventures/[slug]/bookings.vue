@@ -33,6 +33,8 @@ const bookings = computed(() => data.value?.bookings || [])
 const deletingSessionIds = reactive<Record<number, boolean>>({})
 const savingSessionIds = reactive<Record<number, boolean>>({})
 const editingSessionIds = reactive<Record<number, boolean>>({})
+const deletingBookingIds = reactive<Record<number, boolean>>({})
+const bookingActionErrors = reactive<Record<number, string>>({})
 const editingSessionForm = reactive<Record<number, {
   dateDebut: string
   demiJourneeDebut: SessionHalfDay
@@ -138,7 +140,7 @@ const updateEditingSessionHalfDayRange = (group: { session: any }, startHalfDay:
 const saveSession = async (group: { session: any; bookings: any[] }) => {
   const sessionId = Number(group?.session?.id)
   if (!Number.isInteger(sessionId) || sessionId <= 0) return
-  if (deletingSessionIds[sessionId] || savingSessionIds[sessionId]) return
+  if (deletingSessionIds[sessionId] || savingSessionIds[sessionId] || hasDeletingBooking(group)) return
 
   sessionActionError.value = null
   sessionActionSuccess.value = null
@@ -177,11 +179,35 @@ const saveSession = async (group: { session: any; bookings: any[] }) => {
 
 const activeParticipants = (group: { bookings: any[] }) => group.bookings.reduce((count, booking) => count + (booking.statut !== 'ANNULEE' ? booking.participants || 1 : 0), 0)
 const hasActiveBookings = (group: { bookings: any[] }) => group.bookings.some(booking => booking.statut !== 'ANNULEE')
+const hasDeletingBooking = (group: { bookings: any[] }) => group.bookings.some(booking => deletingBookingIds[booking.id])
+
+const deleteBooking = async (booking: any, group: { session: any; bookings: any[] }) => {
+  const bookingId = Number(booking.id)
+  const sessionId = Number(group.session.id)
+  if (deletingBookingIds[bookingId] || deletingSessionIds[sessionId] || savingSessionIds[sessionId]) return
+  bookingActionErrors[bookingId] = ''
+  sessionActionError.value = null
+  sessionActionSuccess.value = null
+  const name = [booking.user?.firstName, booking.user?.lastName].filter(Boolean).join(' ') || booking.user?.email || 'ce grimpeur'
+  const period = formatPeriod(group.session.dateDebut, group.session.dateFin)
+  if (!window.confirm(`Supprimer définitivement la réservation de ${name} pour la session « ${period} » ? Le départ sera conservé.`)) return
+
+  deletingBookingIds[bookingId] = true
+  try {
+    await $fetch(`/api/guides/aventures/${slug.value}/bookings/${bookingId}`, { method: 'DELETE' })
+    sessionActionSuccess.value = 'Réservation supprimée. Les places disponibles ont été mises à jour. Le départ est conservé.'
+    await refresh()
+  } catch (error: any) {
+    bookingActionErrors[bookingId] = error?.data?.message || 'Impossible de supprimer cette réservation.'
+  } finally {
+    deletingBookingIds[bookingId] = false
+  }
+}
 
 const deleteSession = async (group: { session: any; bookings: any[] }) => {
   const sessionId = Number(group?.session?.id)
   if (!Number.isInteger(sessionId) || sessionId <= 0) return
-  if (deletingSessionIds[sessionId]) return
+  if (deletingSessionIds[sessionId] || savingSessionIds[sessionId] || hasDeletingBooking(group)) return
 
   sessionActionError.value = null
   sessionActionSuccess.value = null
@@ -243,10 +269,10 @@ const deleteSession = async (group: { session: any; bookings: any[] }) => {
         Aucune session planifiée pour cette sortie.
       </div>
       <div v-else class="mt-6 space-y-6">
-        <div v-if="sessionActionSuccess" class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700">
+        <div v-if="sessionActionSuccess" role="status" class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700">
           {{ sessionActionSuccess }}
         </div>
-        <div v-if="sessionActionError" class="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <div v-if="sessionActionError" role="alert" class="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           {{ sessionActionError }}
         </div>
         <section
@@ -270,7 +296,7 @@ const deleteSession = async (group: { session: any; bookings: any[] }) => {
               <button
                 type="button"
                 class="inline-flex items-center justify-center rounded-full border border-amber-200 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-amber-700 transition hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-60"
-                :disabled="deletingSessionIds[group.session.id] || savingSessionIds[group.session.id] || group.session.statut === 'ANNULE'"
+                :disabled="deletingSessionIds[group.session.id] || savingSessionIds[group.session.id] || hasDeletingBooking(group) || group.session.statut === 'ANNULE'"
                 @click="openEditSession(group)"
               >
                 Modifier la session
@@ -278,7 +304,7 @@ const deleteSession = async (group: { session: any; bookings: any[] }) => {
               <button
                 type="button"
                 class="inline-flex items-center justify-center rounded-full border border-red-200 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
-                :disabled="deletingSessionIds[group.session.id] || savingSessionIds[group.session.id] || hasActiveBookings(group) || group.session.statut === 'ANNULE'"
+                :disabled="deletingSessionIds[group.session.id] || savingSessionIds[group.session.id] || hasDeletingBooking(group) || hasActiveBookings(group) || group.session.statut === 'ANNULE'"
                 @click="deleteSession(group)"
               >
                 <span
@@ -354,7 +380,7 @@ const deleteSession = async (group: { session: any; bookings: any[] }) => {
               <button
                 type="button"
                 class="inline-flex items-center gap-2 rounded-full bg-amber-400 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-slate-950 shadow-lg shadow-amber-500/10 transition hover:bg-amber-300 disabled:opacity-50"
-                :disabled="savingSessionIds[group.session.id] || deletingSessionIds[group.session.id]"
+                :disabled="savingSessionIds[group.session.id] || deletingSessionIds[group.session.id] || hasDeletingBooking(group)"
                 @click="saveSession(group)"
               >
                 <span
@@ -377,15 +403,28 @@ const deleteSession = async (group: { session: any; bookings: any[] }) => {
               :key="booking.id"
               class="rounded-xl border border-slate-200 bg-slate-50 p-4"
             >
-              <div>
-                <p class="font-semibold">{{ booking.user.firstName }} {{ booking.user.lastName }}</p>
-                <p class="text-xs text-slate-500">{{ booking.user.email }}</p>
-                <p class="text-xs text-slate-600 mt-1">📞 {{ formatPhone(booking.user) }}</p>
+              <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div class="min-w-0">
+                  <p class="break-words font-semibold">{{ booking.user.firstName }} {{ booking.user.lastName }}</p>
+                  <p class="break-all text-xs text-slate-500">{{ booking.user.email }}</p>
+                  <p class="text-xs text-slate-600 mt-1">📞 {{ formatPhone(booking.user) }}</p>
+                  <p v-if="booking.statut === 'ANNULEE'" class="mt-1 text-xs font-medium text-slate-500">Réservation annulée</p>
+                </div>
+                <button
+                  type="button"
+                  class="inline-flex shrink-0 items-center justify-center self-start rounded-full border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+                  :disabled="deletingBookingIds[booking.id] || deletingSessionIds[group.session.id] || savingSessionIds[group.session.id]"
+                  :aria-busy="Boolean(deletingBookingIds[booking.id])"
+                  @click="deleteBooking(booking, group)"
+                >
+                  {{ deletingBookingIds[booking.id] ? 'Suppression…' : 'Supprimer la réservation' }}
+                </button>
               </div>
               <p class="text-sm text-slate-500">
                 Participants : {{ booking.participants }} — Montant : {{ booking.montant }} €
               </p>
               <p class="text-xs text-slate-500">Réservation créée le {{ formatDate(booking.createdAt) }}</p>
+              <p v-if="bookingActionErrors[booking.id]" role="alert" class="mt-2 text-sm text-red-700">{{ bookingActionErrors[booking.id] }}</p>
               <BookingSalonOffer :offer="booking.salonOffer" />
             </article>
           </div>
