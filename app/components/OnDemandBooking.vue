@@ -10,6 +10,8 @@ type AvailabilityResponse = {
   horizonDays: number | null
   minNoticeHours: number | null
   unavailableReason: string | null
+  onDemandFrom?: string | null
+  onDemandUntil?: string | null
 }
 const props = defineProps<{ outing: any }>()
 const emit = defineEmits<{ booked: [] }>()
@@ -45,7 +47,8 @@ const slotsByDay = computed(() => {
 const availableDays = computed(() => Object.fromEntries(Object.entries(slotsByDay.value).map(([day, slots]) => [day, slots.length])))
 const daySlots = computed(() => slotsByDay.value[selectedDay.value] || [])
 const label = (value: string) => new Intl.DateTimeFormat('fr-FR', { timeZone: timeZone.value, weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(value))
-const lastDateLabel = computed(() => limits.value?.maxDate ? new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${limits.value.maxDate}T12:00:00Z`)) : '')
+const dateLabel = (value: string) => new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${value}T12:00:00Z`))
+const lastDateLabel = computed(() => limits.value?.maxDate ? dateLabel(limits.value.maxDate) : '')
 const clearSelection = () => { selected.value = ''; selectedDay.value = '' }
 
 const loadMonth = async (value: string, force = false) => {
@@ -161,7 +164,8 @@ onBeforeUnmount(() => { requestId++; controller?.abort() })
 <template>
   <section class="mt-6 min-w-0 space-y-4 rounded-2xl border border-amber-200 bg-amber-50/60 p-4">
     <div><h3 class="font-semibold text-gray-900">{{ outing.sessions?.length ? 'Choisir une autre date' : 'Réserver une sortie à la demande' }}</h3><p class="mt-1 text-xs text-gray-600">{{ outing.offreType === 'FORFAIT' ? 'Choisis la première séance. L’inscription couvre le forfait complet ; le moniteur organise les suivantes avec le groupe.' : 'Choisis une date disponible dans le calendrier du moniteur. La réservation ouvre un départ que d’autres grimpeurs pourront rejoindre, dans la limite des places disponibles.' }}</p></div>
-    <p v-if="lastDateLabel" class="text-xs font-medium text-gray-600">Réservations possibles jusqu’au {{ lastDateLabel }}.</p>
+    <p v-if="limits?.onDemandFrom && limits?.onDemandUntil" class="text-xs font-semibold text-amber-900">{{ outing.offreType === 'FORFAIT' ? 'Première séance proposée' : 'Sortie proposée' }} du {{ dateLabel(limits.onDemandFrom) }} au {{ dateLabel(limits.onDemandUntil) }} inclus.</p>
+    <p v-if="lastDateLabel && months.length" class="text-xs font-medium text-gray-600">Réservations possibles jusqu’au {{ lastDateLabel }}.</p>
     <OutingAvailabilityCalendar v-if="month && months.length && limits?.minDate && limits?.maxDate" :month="month" :min-date="limits.minDate" :max-date="limits.maxDate" :available-days="availableDays" :selected-day="selectedDay" :loading="loading" :disabled="reserving" @month="loadMonth" @select="chooseDay" />
     <p v-if="loading" role="status" class="text-sm text-gray-600">Vérification des disponibilités…</p>
     <p v-else-if="!error && !Object.keys(availableDays).length" class="text-sm text-gray-600">{{ months.length ? 'Aucun créneau disponible ce mois-ci. Consulte un autre mois du calendrier.' : 'Aucun créneau disponible sur la période ouverte par le moniteur.' }}</p>

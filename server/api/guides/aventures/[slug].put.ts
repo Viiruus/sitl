@@ -267,6 +267,8 @@ export default defineEventHandler(async (event) => {
         offreType: body.offreType,
         nombreSeances: body.offreType === 'FORFAIT' ? body.nombreSeances : null,
         periodeJours: body.offreType === 'FORFAIT' ? body.periodeJours : null,
+        onDemandFrom: body.onDemandFrom,
+        onDemandUntil: body.onDemandUntil,
         titre: body.titre,
         discipline: body.discipline,
         lieuLabel: body.lieuLabel,

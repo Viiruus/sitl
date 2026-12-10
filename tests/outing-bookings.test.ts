@@ -744,3 +744,98 @@ test('les réponses du calendrier sont limitées au mois demandé et à la borne
   await assert.rejects(() => availability({ ...event(), query: { from: day } }))
   await assert.rejects(() => availability({ ...event(), query: { from: day, to: addLocalDays(day, 180) } }))
 })
+
+test('la saison d’une sortie est enregistrée, relue, modifiée et désactivée par son moniteur', async () => {
+  currentUser = { id: 1, role: 'GUIDE' }
+  const create = (await import('../server/api/guides/aventures.post')).default as any
+  const edit = (await import('../server/api/guides/aventures/[slug].put')).default as any
+  const read = (await import('../server/api/guides/aventures/[slug].get')).default as any
+  const payload = { titre: 'Sortie saisonnière', slug: 'seasonal', discipline: 'FALAISE', lieuLabel: 'Presles', prixParPersonne: 100, jours: 1, placesMin: 2, placesMax: 4, onDemandFrom: day, onDemandUntil: addLocalDays(day, 3) }
+  await create(event(payload))
+  assert.equal((await read(event({}, 'seasonal'))).aventure.onDemandFrom, day)
+  await edit(event({ ...payload, onDemandUntil: addLocalDays(day, 7) }, 'seasonal'))
+  assert.equal((await read(event({}, 'seasonal'))).aventure.onDemandUntil, addLocalDays(day, 7))
+  const { onDemandFrom: _, onDemandUntil: __, ...legacyPayload } = payload
+  await edit(event(legacyPayload, 'seasonal'))
+  assert.equal((await read(event({}, 'seasonal'))).aventure.onDemandUntil, addLocalDays(day, 7))
+  await assert.rejects(() => edit(event({ ...payload, onDemandUntil: addLocalDays(day, -1) }, 'seasonal')), status(422))
+  await assert.rejects(() => edit(event({ ...legacyPayload, onDemandUntil: null }, 'seasonal')), status(422))
+  currentUser = { id: 5, role: 'GUIDE' }
+  await assert.rejects(() => edit(event(payload, 'seasonal')), status(404))
+  currentUser = { id: 1, role: 'GUIDE' }
+  await edit(event({ ...payload, onDemandFrom: null, onDemandUntil: null }, 'seasonal'))
+  const result = (await read(event({}, 'seasonal'))).aventure
+  assert.equal(result.onDemandFrom, null); assert.equal(result.onDemandUntil, null)
+})
+
+test('calendrier et recherche : la saison est croisée avec les plages, exclusions et événements Google', async () => {
+  const onDemandFrom = addLocalDays(day, 3), onDemandUntil = addLocalDays(day, 7)
+  await db.aventure.update({ where: { id: 1 }, data: { onDemandFrom, onDemandUntil } })
+  await db.aventure.create({ data: { slug: 'other-season', titre: 'Autre saison', guideId: 1, discipline: 'FALAISE', lieuLabel: 'Presles', jours: 1, placesMax: 4, prixParPersonne: 100, estPublie: true, onDemandFrom: addLocalDays(day, 20), onDemandUntil: addLocalDays(day, 25) } })
+  const bounds = await availability(event())
+  assert.equal(bounds.minDate, onDemandFrom); assert.equal(bounds.maxDate, onDemandUntil)
+  assert.equal(bounds.onDemandFrom, onDemandFrom); assert.equal(bounds.onDemandUntil, onDemandUntil)
+  assert.equal(requests.length, 0)
+  assert.deepEqual((await availability({ ...event(), query: { from: day, to: addLocalDays(day, 1) } })).slots, [])
+  assert.equal(requests.length, 0)
+  const blockedDay = addLocalDays(day, 5), busyDay = addLocalDays(day, 6)
+  await db.guideCalendarConnection.update({ where: { guideId: 1 }, data: { availability: { ...settings, blockedWindows: [{ weekday: null, allDay: true, from: blockedDay, until: blockedDay }] } } })
+  externalBusy = [{ start: zonedDateTime(busyDay, '00:00', 'Europe/Paris')!.toISOString(), end: zonedDateTime(addLocalDays(busyDay, 1), '00:00', 'Europe/Paris')!.toISOString() }]
+  const result = await availability({ ...event(), query: { from: day, to: addLocalDays(day, 10) } })
+  assert.deepEqual(result.slots.map((slot: any) => localDate(new Date(slot.start), 'Europe/Paris')), [onDemandFrom, addLocalDays(day, 4), onDemandUntil])
+  const search = (await import('../server/api/aventures/availability-search.post')).default as any
+  const ids = (await db.aventure.findMany({ select: { id: true } })).map((outing: any) => outing.id)
+  assert.deepEqual((await search(event({ ids, from: onDemandFrom, to: onDemandUntil }))).availableIds, [1])
+  const before = requests.length
+  assert.deepEqual((await search(event({ ids, from: day, to: addLocalDays(day, 1) }))).availableIds, [])
+  assert.equal(requests.length, before)
+})
+
+test('réservation directe : refus hors saison ou si la sortie déborde, acceptation d’un départ finissant le dernier jour', async () => {
+  await db.aventure.update({ where: { id: 1 }, data: { jours: 2, onDemandFrom: day, onDemandUntil: addLocalDays(day, 2) } })
+  for (const date of [addLocalDays(day, -1), addLocalDays(day, 2)]) {
+    await assert.rejects(() => onDemand(event({ start: zonedDateTime(date, '08:00', 'Europe/Paris')!.toISOString() })), status(409))
+  }
+  assert.equal(await db.aventureSession.count(), 0)
+  assert.equal(requests.some(request => request.method === 'POST' && request.path.includes('/events')), false)
+  const firstDay = addLocalDays(day, 1)
+  const result = await onDemand(event({ start: zonedDateTime(firstDay, '08:00', 'Europe/Paris')!.toISOString() }))
+  assert.equal((await db.aventureSession.findUnique({ where: { id: result.sessionId } })).dateFin.toISOString(), zonedDateTime(addLocalDays(day, 2), '18:00', 'Europe/Paris')!.toISOString())
+  await db.aventure.update({ where: { id: 1 }, data: { onDemandFrom: addLocalDays(day, 20), onDemandUntil: addLocalDays(day, 25) } })
+  currentUser = { id: 3, role: 'CLIMBER', onboarded: true }
+  assert.equal((await onDemand(event({ start: zonedDateTime(firstDay, '08:00', 'Europe/Paris')!.toISOString() }))).sessionId, result.sessionId)
+})
+
+test('une saison hors horizon reste affichée mais ne crée aucun créneau ni appel Google', async () => {
+  await db.aventure.update({ where: { id: 1 }, data: { onDemandFrom: addLocalDays(day, 200), onDemandUntil: addLocalDays(day, 210) } })
+  const bounds = await availability(event())
+  assert.ok(bounds.minDate > bounds.maxDate)
+  assert.equal(bounds.horizonDays, 180)
+  assert.deepEqual((await availability({ ...event(), query: { from: addLocalDays(day, 200), to: addLocalDays(day, 210) } })).slots, [])
+  assert.equal(requests.length, 0)
+})
+
+test('la saison d’un forfait porte sur la première séance et non sur sa période d’accompagnement', async () => {
+  await db.aventure.update({ where: { id: 1 }, data: { offreType: 'FORFAIT', nombreSeances: 5, periodeJours: 90, jours: 1, onDemandFrom: day, onDemandUntil: day } })
+  const result = await availability({ ...event(), query: { from: day, to: day } })
+  assert.equal(result.slots.length, 1)
+  const booked = await onDemand(event({ start: result.slots[0].start }))
+  const departure = await db.aventureSession.findUnique({ where: { id: booked.sessionId } })
+  assert.equal(localDate(departure.dateDebut, 'Europe/Paris'), day)
+  assert.equal(localDate(departure.premiereSeanceFin, 'Europe/Paris'), day)
+  assert.ok(localDate(departure.dateFin, 'Europe/Paris') > day)
+  assert.equal(await db.booking.count(), 1)
+})
+
+test('si la saison change pendant la réservation, le départ est refusé et l’événement Google est nettoyé', async () => {
+  await db.aventure.update({ where: { id: 1 }, data: { onDemandFrom: day, onDemandUntil: addLocalDays(day, 3) } })
+  const original = globalThis.fetch
+  globalThis.fetch = async (url, input) => {
+    const response = await original(url, input)
+    if (input?.method === 'POST' && String(url).includes('/events?')) await db.aventure.update({ where: { id: 1 }, data: { onDemandFrom: addLocalDays(day, 10), onDemandUntil: addLocalDays(day, 15) } })
+    return response
+  }
+  await assert.rejects(() => onDemand(event({ start })), status(409))
+  assert.equal(await db.aventureSession.count(), 0); assert.equal(await db.booking.count(), 0)
+  assert.equal(requests.some(request => request.method === 'DELETE' && request.path.includes('/events/')), true)
+})

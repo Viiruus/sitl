@@ -351,6 +351,8 @@ model Aventure {
   offreType String @default("SORTIE")
   nombreSeances Int?
   periodeJours Int?
+  onDemandFrom String?
+  onDemandUntil String?
   discipline AventureDiscipline
   formule    AventureFormule    @default(GRIMPE_SEULEMENT)
 

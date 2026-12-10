@@ -1,6 +1,7 @@
 import crypto from 'node:crypto'
 import { prisma } from './prisma'
 import { availabilitySchema, defaultAvailability, generateOutingSlots, overlaps } from '~~/shared/utils/outing-availability'
+import { filterSlotsForOutingSeason, intersectOutingSeason, type OutingSeason } from '~~/shared/utils/outing-season'
 
 export function calendarOAuthConfig() {
   // Réutiliser un client OAuth existant si aucun client Agenda dédié n'est défini.
@@ -101,11 +102,13 @@ export async function guideCalendarClient(guideId: number) {
   return { connection, request }
 }
 
-export async function availableOutingSlots(aventure: { guideId: number; jours: number }, from: string, to: string, client?: Awaited<ReturnType<typeof guideCalendarClient>>, database?: any) {
+export async function availableOutingSlots(aventure: { guideId: number; jours: number } & OutingSeason, from: string, to: string, client?: Awaited<ReturnType<typeof guideCalendarClient>>, database?: any) {
+  const range = intersectOutingSeason(aventure, from, to)
+  if (range.from > range.to) return []
   const db = database || await prisma()
   const calendar = client || await guideCalendarClient(aventure.guideId)
   const settings = availabilitySchema.parse(calendar.connection.availability || defaultAvailability)
-  const candidates = generateOutingSlots(settings, aventure.jours, from, to)
+  const candidates = filterSlotsForOutingSeason(generateOutingSlots(settings, aventure.jours, range.from, range.to), aventure, settings.timeZone)
   if (!candidates.length) return []
   const timeMin = candidates[0]!.start
   const timeMax = candidates.reduce((max, slot) => slot.end > max ? slot.end : max, candidates[0]!.end)

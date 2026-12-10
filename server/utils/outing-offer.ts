@@ -1,12 +1,16 @@
 import { z } from 'zod'
 import { availabilitySchema } from '~~/shared/utils/outing-availability'
+import { outingSeasonFields, outingSeasonSchema, type OutingSeason } from '~~/shared/utils/outing-season'
 
 export const outingOfferFields = {
+  ...outingSeasonFields,
   offreType: z.enum(['SORTIE', 'FORFAIT']).default('SORTIE'),
   nombreSeances: z.number().int().min(2).max(100).nullable().optional(),
   periodeJours: z.number().int().min(1).max(365).nullable().optional(),
 }
-export function validateOutingOffer(data: { offreType: string; nombreSeances?: number | null; periodeJours?: number | null; jours: number }) {
+export function validateOutingOffer(data: { offreType: string; nombreSeances?: number | null; periodeJours?: number | null; jours: number } & OutingSeason) {
+  const season = outingSeasonSchema.safeParse(data)
+  if (!season.success) throw createError({ statusCode: 422, message: season.error.issues[0]?.message || 'Période de réservation invalide.' })
   if (data.offreType === 'FORFAIT' && (!data.nombreSeances || !data.periodeJours || data.periodeJours < Math.ceil(data.jours))) {
     throw createError({ statusCode: 422, statusMessage: 'Précise le nombre de séances et la durée de la période du forfait.' })
   }

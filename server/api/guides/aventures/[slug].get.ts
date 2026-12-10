@@ -58,6 +58,8 @@ export default defineEventHandler(async (event) => {
       offreType: aventure.offreType,
       nombreSeances: aventure.nombreSeances,
       periodeJours: aventure.periodeJours,
+      onDemandFrom: aventure.onDemandFrom,
+      onDemandUntil: aventure.onDemandUntil,
       slug: aventure.slug,
       discipline: aventure.discipline,
       lieuLabel: aventure.lieuLabel,

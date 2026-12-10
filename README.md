@@ -116,6 +116,15 @@ de plusieurs jours : les mêmes horaires s’appliquent alors à chaque jour,
 week-ends et date de fin inclus. Les deux dates sont obligatoires pour une
 période. Les exclusions, l’agenda, le préavis et l’horizon restent applicables.
 
+Chaque sortie peut aussi limiter ses dates à la demande à une saison, depuis
+sa fiche : début et fin inclus obligatoires si la restriction est activée.
+Les créneaux respectent à la fois cette saison et les disponibilités du
+moniteur. Une sortie de plusieurs jours doit tenir entièrement dans la saison ;
+pour un forfait, la restriction concerne la première séance. Les départs déjà
+programmés restent accessibles. Sans restriction, le fonctionnement reste
+inchangé. La migration `20261210120000_outing_season` ajoute les deux dates
+facultatives sans modifier les sorties existantes.
+
 Le catalogue public masque les sorties sans départ futur si leur moniteur
 n’a pas d’agenda connecté avec des plages réservables valides, comme les
 profils moniteurs. Chaque connexion ou reconnexion OAuth réussie remet les
