@@ -74,6 +74,58 @@ bun run preview
 
 Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
 
+## Présentation publique de l’application pour Google OAuth
+
+La page `/application` explique les objectifs du service et les accès Google
+Agenda. Elle est accessible sans compte pour la validation OAuth, mais n’est
+reliée à aucun menu ni au pied de page. Elle est exclue du sitemap et porte
+`noindex, nofollow` dans les métadonnées et l’en-tête HTTP. Ne pas la bloquer
+dans `robots.txt` : Google doit pouvoir la consulter pour la validation.
+Après déploiement, son URL peut remplacer celle de la page d’accueil de
+l’application dans Google Auth Platform. La politique de confidentialité
+décrit les usages Google dans sa section `#services-google`.
+
+## Avis Google sur les profils moniteurs
+
+Le lien **Fiche Google (URL)** et le **Google Place ID** se renseignent dans
+le profil moniteur. La clé `GOOGLE_PLACES_API_KEY` reste côté serveur et doit
+autoriser **Places API (New)**. Sans clé ou identifiant, les liens restent
+accessibles, mais aucune note ni aucun avis n’est inventé. Un lien `g.page/…/review`
+permet également de proposer directement l’ajout d’un avis sans clé API.
+
+Dans **Mon profil → Ta fiche établissement Google**, chaque moniteur peut
+connecter le compte qui gère sa fiche puis choisir l’établissement à afficher.
+Les trois derniers avis, même sans commentaire, sont lus via Business Profile
+avec `orderBy=updateTime desc` (date de dernière modification). La note et le
+nombre d’avis portent sur la fiche entière. Aucun avis n’est écrit ou modifié
+sur Google. Un cache mémoire de cinq minutes évite de relire Google à chaque
+visite. Une panne conserve les liens sans substituer des avis par pertinence.
+
+Configuration de la connexion :
+
+- Faire approuver le projet pour les [API Business Profile](https://developers.google.com/my-business/content/prereqs),
+  puis activer **My Business Account Management API**, **My Business Business
+  Information API** et **Google My Business API** (lecture des avis v4).
+- Définir `GOOGLE_BUSINESS_CLIENT_ID` et `GOOGLE_BUSINESS_CLIENT_SECRET`, ou
+  réutiliser une paire OAuth existante (priorité moniteur, grimpeur, Agenda).
+  Une paire dédiée incomplète bloque la connexion plutôt que de mélanger les clés.
+- Ajouter au client OAuth les URI autorisées exactes :
+  `http://localhost:3000/api/guides/business-profile/callback` et
+  `https://www.brigadedukiff.com/api/guides/business-profile/callback`.
+  `PUBLIC_URL` détermine celle envoyée par le serveur.
+- Ajouter le scope `https://www.googleapis.com/auth/business.manage` à l’écran
+  de consentement et ajouter les comptes de test si l’application est en test.
+- Configurer `GOOGLE_BUSINESS_TOKEN_KEY` (au moins 32 caractères) ou conserver
+  `NUXT_SESSION_PASSWORD`. Les jetons sont chiffrés avec AES-256-GCM et liés au
+  moniteur. La clé doit rester stable. OAuth vérifie l’état, le moniteur et PKCE.
+
+La migration additive `20261210130000_guide_business_profile` stocke la connexion
+et la fiche sélectionnée, sans stocker les avis. Reconnecter demande à nouveau
+le choix de la fiche ; déconnecter supprime uniquement cette connexion du site,
+sans révoquer Google Agenda ni modifier les publications. Sans fiche connectée,
+l’intégration Places existante reste disponible (sélection par pertinence,
+explicitement distinguée des derniers avis).
+
 ## Sorties escalade et Google Agenda
 
 Le catalogue public est `/sorties-escalade` ; les anciennes adresses

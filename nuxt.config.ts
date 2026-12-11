@@ -64,6 +64,7 @@ export default defineNuxtConfig({
     serverAssets: [{ baseName: 'department-maps', dir: '../public/maps/departments' }],
   },
   routeRules: {
+    '/application': { robots: 'noindex, nofollow', headers: { 'X-Robots-Tag': 'noindex, nofollow' } },
     '/stages-escalade': { redirect: { to: '/sorties-escalade', statusCode: 301 } },
     '/stages-escalade/**': { redirect: { to: '/sorties-escalade/**', statusCode: 301 } },
     '/moniteurs/disponibilites': { robots: false, headers: { 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'private, no-store' } },
@@ -96,6 +97,7 @@ export default defineNuxtConfig({
   sitemap: {
     sources: ['/api/__sitemap__/static', '/api/__sitemap__/moniteurs', '/api/__sitemap__/stages'],
     exclude: [
+      '/application',
       '/stages-escalade',
       '/stages-escalade/**',
       '/moniteurs/disponibilites',

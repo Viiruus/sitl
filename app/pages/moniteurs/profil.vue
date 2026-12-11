@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import GuideShell from '~/components/moniteurs/GuideShell.vue'
+import GoogleBusinessConnection from '~/components/moniteurs/GoogleBusinessConnection.vue'
 import {
   GUIDE_UPLOAD_ALLOWED_MIME,
   GUIDE_UPLOAD_PRESETS,
@@ -269,6 +270,7 @@ const logout = async () => {
       <p class="mt-3 max-w-3xl text-sm text-slate-600">
         Pour que ton profil soit visible sur le site, renseigne au minimum ton prénom, ton nom, ta photo de profil, ton camp de base et ta bio.
       </p>
+      <GoogleBusinessConnection class="mt-6" />
       <form class="mt-6 space-y-6" @submit.prevent="saveProfile">
         <div class="grid gap-4 md:grid-cols-2">
           <div class="space-y-2">
@@ -423,7 +425,7 @@ const logout = async () => {
               class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-slate-900 focus:border-amber-200 focus:outline-none"
             />
             <p class="text-xs text-slate-500">
-              Lien public vers ta fiche Google.
+              Lien public utilisé lorsqu’aucune fiche établissement n’est associée via la connexion Google ci-dessus.
             </p>
           </div>
         </div>
@@ -437,7 +439,7 @@ const logout = async () => {
             class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-slate-900 focus:border-amber-200 focus:outline-none"
           />
           <p class="text-xs text-slate-500">
-            Utilisé côté serveur pour récupérer automatiquement la note et les avis Google. Sans cet identifiant, l’encart `Avis Google` ne pourra pas être enrichi.
+            Facultatif si tu connectes ta fiche ci-dessus : son identifiant est alors récupéré automatiquement. Sans connexion, cet identifiant permet d’afficher une sélection d’avis via Google Places.
           </p>
           <p class="text-xs text-slate-500">
             Tu peux le trouver avec le

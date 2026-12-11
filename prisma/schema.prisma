@@ -158,6 +158,7 @@ model User {
   // 👇 pour les moniteurs (facultatif)
   guideProfile GuideProfile?
   calendarConnection GuideCalendarConnection?
+  businessConnection GuideBusinessConnection?
   aventures    Aventure[]    @relation("GuideAventures")
   articles     Article[]     @relation("GuideArticles")
 
@@ -559,6 +560,23 @@ model GuideCalendarConnection {
   busyCalendarIds Json
   availability Json
   revision Int @default(0)
+  connectedAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model GuideBusinessConnection {
+  guideId Int @id
+  guide User @relation(fields: [guideId], references: [id], onDelete: Cascade)
+  oauthClientId String
+  refreshToken String
+  accessToken String?
+  accessTokenExpiresAt DateTime?
+  accountName String?
+  locationName String?
+  locationTitle String?
+  placeId String?
+  mapsUrl String?
+  writeReviewUrl String?
   connectedAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }

@@ -173,12 +173,47 @@ useSeoMeta({
             </p>
           </section>
 
+          <section id="services-google" class="scroll-mt-28 space-y-3">
+            <h2 class="text-lg font-semibold text-white">Utilisation des services Google</h2>
+            <p>
+              Les connexions aux services Google sont facultatives et activées à la demande de l’utilisateur. La connexion à un compte Brigade du kiff avec Google utilise l’identifiant Google, le nom et l’adresse e-mail pour créer ou retrouver le compte et authentifier son titulaire. Elle ne donne pas, à elle seule, accès à Google Agenda.
+            </p>
+            <h3 class="text-base font-semibold text-white">Google Agenda : accès et finalités</h3>
+            <p>
+              Lorsqu’un moniteur connecte Google Agenda, le site accède à la liste de ses agendas pour lui permettre de choisir ceux à consulter et l’agenda où inscrire les départs. Les périodes occupées des agendas sélectionnés servent à calculer les créneaux réservables, conjointement avec les plages d’activité, absences, préavis et périodes de réservation définis par le moniteur.
+            </p>
+            <p>
+              L’autorisation de gestion des événements des agendas dont le moniteur est propriétaire sert à créer les événements correspondant aux réservations à la demande, à les déplacer avec le départ ou à les supprimer lorsque le départ est retiré. Lors du déplacement d’un départ lié à Google Agenda, les événements de son agenda sont également consultés pour vérifier les conflits. Le détail des rendez-vous personnels du moniteur n’est pas publié sur le site.
+            </p>
+            <h3 class="text-base font-semibold text-white">Fiche établissement Google</h3>
+            <p>
+              Une connexion distincte permet à un moniteur de choisir une fiche établissement qu’il gère et d’en afficher la note, le nombre d’avis et les derniers avis sur son profil public. Ces avis peuvent inclure le nom public et la photo de l’auteur, la note, le commentaire et la date. Les informations sont lues depuis Google ; le site ne modifie pas la fiche ni ses avis. Leur affichage peut également reposer sur Google Places lorsqu’une fiche n’est pas connectée, avec une sélection d’avis explicitement identifiée.
+            </p>
+            <h3 class="text-base font-semibold text-white">Stockage, partage et durée de conservation</h3>
+            <p>
+              Les identifiants des agendas ou de la fiche sélectionnés, les réglages nécessaires au service et les références des événements créés sont enregistrés pour assurer le fonctionnement de la connexion. Les jetons d’accès durable à Google Agenda et aux fiches établissement sont chiffrés côté serveur et ne sont pas transmis aux visiteurs.
+            </p>
+            <p>
+              Les périodes occupées des agendas sont utilisées lors de la vérification des disponibilités et ne sont pas enregistrées comme un historique des rendez-vous personnels. Les avis Google sont conservés temporairement en mémoire pour limiter les appels aux API ; ils ne sont pas archivés durablement en base. Les données de connexion sont conservées tant que la connexion est enregistrée. Leur suppression peut être demandée à l’association ; la connexion à une fiche établissement peut aussi être retirée depuis le profil moniteur. Les réservations déjà effectuées restent soumises aux durées de conservation indiquées dans la présente politique.
+            </p>
+            <p>
+              Les données Google sont utilisées uniquement pour fournir les fonctionnalités décrites ci-dessus. Elles ne sont ni vendues, ni utilisées pour la publicité ciblée, ni utilisées pour entraîner des modèles d’intelligence artificielle. Elles sont accessibles aux seules personnes habilitées et aux prestataires techniques nécessaires à l’exécution et à la sécurisation du service. Les échanges nécessaires aux connexions et aux opérations sur les agendas ou fiches sont réalisés avec Google.
+            </p>
+            <h3 class="text-base font-semibold text-white">Retrait de l’accès et suppression</h3>
+            <p>
+              Vous pouvez retirer l’autorisation depuis les <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer" class="text-secondaryBrand-200 underline underline-offset-4">connexions de votre compte Google</a>. Cette révocation retire à l’application l’accès accordé chez Google ; elle ne supprime pas automatiquement les données déjà enregistrées sur Brigade du kiff ni les événements déjà présents dans l’agenda. Pour demander la suppression des données de connexion enregistrées sur le site ou exercer vos droits, contactez <a href="mailto:yo@brigadedukiff.com" class="text-secondaryBrand-200 underline underline-offset-4">yo@brigadedukiff.com</a>.
+            </p>
+            <p>
+              L’utilisation par Brigade du kiff des informations reçues des API Google respecte la <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer" class="text-secondaryBrand-200 underline underline-offset-4">Google API Services User Data Policy</a>, y compris les exigences d’utilisation limitée (« Limited Use »), ainsi que les exigences applicables aux API Google Workspace.
+            </p>
+          </section>
+
           <section class="space-y-3">
             <h2 class="text-lg font-semibold text-white">11. Mise à jour de la présente politique</h2>
             <p>
               La présente politique de confidentialité peut être mise à jour à tout moment afin de tenir compte des évolutions du site, des services proposés ou de la réglementation applicable. La CNIL rappelle que l’information fournie aux personnes doit rester concise, transparente, compréhensible et aisément accessible.
             </p>
-            <p>Dernière mise à jour : 13 mars 2026</p>
+            <p>Dernière mise à jour : 11 décembre 2026</p>
           </section>
         </div>
       </div>

@@ -1,6 +1,7 @@
 import { prisma } from "../../utils/prisma"
 import { sanitizePublicImageUrl, sanitizePublicImageVariants } from "../../utils/public-image"
 import { extractGooglePlaceId, fetchGooglePlaceSummary } from "../../utils/google-place-details"
+import { getGuideBusinessSummary } from "../../utils/guide-business"
 import { buildGuideSlug } from "~~/shared/utils/guide-slug"
 import { getPublicFutureSessionThreshold, isPublicFutureSession } from "~~/shared/utils/public-stage-sessions"
 import { articleMarkdownExcerpt } from "~~/shared/utils/article-content"
@@ -159,13 +160,14 @@ export default defineEventHandler(async (event) => {
         .filter((value): value is string => typeof value === "string" && value.length > 0),
     ),
   )
-  const googleBusinessUrl = guide.guideProfile?.googleBusinessUrl || null
-  const googlePlaceId = guide.guideProfile?.googlePlaceId || extractGooglePlaceId(googleBusinessUrl)
-  const googleBusiness = await fetchGooglePlaceSummary({
+  const manualBusinessUrl = guide.guideProfile?.googleBusinessUrl || null
+  const googlePlaceId = guide.guideProfile?.googlePlaceId || extractGooglePlaceId(manualBusinessUrl)
+  const googleBusiness = await getGuideBusinessSummary(guide.id) || await fetchGooglePlaceSummary({
     apiKey: runtimeConfig.googlePlacesApiKey,
     placeId: googlePlaceId,
-    fallbackUrl: googleBusinessUrl,
+    fallbackUrl: manualBusinessUrl,
   })
+  const googleBusinessUrl = googleBusiness?.url || manualBusinessUrl
 
   const moniteur = {
     id: guide.id,

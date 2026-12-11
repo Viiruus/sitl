@@ -7,10 +7,9 @@
 
       <main class="mx-auto w-full max-w-[90rem] flex-1 px-4 sm:px-6 lg:px-8">
         <section id="presentation" class="scroll-mt-28 pb-5 pt-4 sm:pt-6" aria-labelledby="guide-name" data-guide-presentation>
-          <div class="overflow-hidden rounded-3xl border border-white/15 bg-brand-900/30">
-            <div class="p-5 sm:p-6">
-              <div class="grid items-stretch gap-5 sm:grid-cols-[12rem_minmax(0,1fr)] lg:grid-cols-[12rem_minmax(0,1fr)_24rem]" data-guide-summary>
-                <div class="relative h-52 w-48 overflow-hidden rounded-2xl bg-brand-900 sm:h-auto sm:w-full">
+          <div class="grid gap-6 rounded-3xl border border-white/15 bg-brand-900/30 p-5 sm:p-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-8">
+              <div class="grid items-stretch gap-5 sm:grid-cols-[12rem_minmax(0,1fr)]" data-guide-summary>
+                <div class="relative h-52 w-48 overflow-hidden rounded-2xl bg-brand-900 sm:h-auto sm:min-h-64 sm:w-full">
                   <img
                     class="absolute inset-0 h-full w-full object-cover"
                     data-guide-portrait
@@ -39,29 +38,12 @@
                     data-guide-locator
                   />
                 </div>
-                <div class="w-full rounded-2xl border border-white/10 bg-white/5 p-4 sm:col-span-2 lg:col-span-1" data-guide-contact>
-                  <div>
-                    <p class="text-base font-semibold text-white">
-                      Accompagnement personnalisé
-                    </p>
-                    <p class="mt-2 text-sm leading-6 text-white/85">
-                      Une sortie privée, un projet d’escalade ou un programme d’entraînement ? Échange avec {{ moniteurContactFirstName }} pour construire un accompagnement sur mesure, adapté à tes envies, à ton niveau et à tes objectifs.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    class="mt-3 inline-flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#22c95e] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#25D366]"
-                    @click="handleGuideContactClick"
-                  >
-                    <img src="~/assets/images/logo-whatsapp.png" alt="" class="h-5 w-5 object-contain" aria-hidden="true" />
-                    Contacter {{ moniteurContactFirstName }}
-                  </button>
-                </div>
               </div>
 
-              <div class="mt-5 grid gap-5 border-t border-white/10 pt-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-10">
+              <div class="min-w-0 border-t border-white/10 pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
                 <div class="text-base leading-7 text-brand-100/85" data-guide-bio>
-                  <p id="guide-bio" :class="showFullBio ? 'whitespace-pre-line' : moniteurHasLongBio ? 'line-clamp-3 lg:line-clamp-none' : ''">{{ moniteurBioText }}</p>
+                  <h2 class="mb-2 text-lg font-semibold text-white">Fais connaissance avec {{ moniteurContactFirstName }}</h2>
+                  <p id="guide-bio" class="whitespace-pre-line">{{ moniteurBioText }}</p>
                   <button
                     v-if="moniteurHasLongBio"
                     type="button"
@@ -72,13 +54,9 @@
                   >{{ showFullBio ? 'Voir moins' : 'Voir plus' }}</button>
                 </div>
                 <div v-if="serviceAreas.length || baseDepartmentLinks.length || moniteurProfessionalCardUrl" class="text-sm leading-6">
-                  <div v-if="serviceAreas.length">
-                    <p class="hidden font-semibold text-white lg:block">Zones desservies</p>
-                    <button type="button" class="flex items-center gap-2 rounded font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondaryBrand-300 lg:hidden" :aria-expanded="showServiceAreas" aria-controls="guide-service-areas" @click="showServiceAreas = !showServiceAreas">
-                      Zones desservies
-                      <svg class="h-4 w-4 text-brand-200/70" :class="showServiceAreas ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-                    </button>
-                    <p id="guide-service-areas" class="mt-1 text-brand-100/80" :class="showServiceAreas ? '' : 'hidden lg:block'">{{ serviceAreas.join(' · ') }}</p>
+                  <div v-if="serviceAreas.length" class="mt-4">
+                    <p class="font-semibold text-white">Où grimper ensemble ?</p>
+                    <p class="mt-1 text-brand-100/80">{{ serviceAreas.join(' · ') }}</p>
                   </div>
                   <div v-if="baseDepartmentLinks.length || moniteurProfessionalCardUrl" class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
                     <NuxtLink
@@ -87,12 +65,28 @@
                       :to="department.path"
                       class="rounded font-medium text-secondaryBrand-300 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondaryBrand-300"
                     >{{ department.label }}</NuxtLink>
-                    <NuxtLink v-if="moniteurProfessionalCardUrl" :to="moniteurProfessionalCardUrl" target="_blank" rel="noopener" class="rounded font-medium text-secondaryBrand-300 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondaryBrand-300">Carte pro</NuxtLink>
+                    <NuxtLink v-if="moniteurProfessionalCardUrl" :to="moniteurProfessionalCardUrl" target="_blank" rel="noopener" class="rounded font-medium text-secondaryBrand-300 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondaryBrand-300">Consulter la carte professionnelle</NuxtLink>
                   </div>
                 </div>
               </div>
-            </div>
+          </div>
 
+          <div class="mt-5 grid items-start gap-5" :class="moniteurGoogleBusiness ? 'lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.8fr)]' : ''">
+            <section class="rounded-3xl border border-white/15 bg-white/5 p-5 sm:p-6" aria-labelledby="guide-contact-title" data-guide-contact>
+              <h2 id="guide-contact-title" class="text-lg font-semibold text-white">Accompagnement personnalisé</h2>
+              <p class="mt-2 text-sm leading-6 text-white/85">
+                Une sortie privée, un projet d’escalade ou un programme d’entraînement ? Échange avec {{ moniteurContactFirstName }} pour construire un accompagnement sur mesure, adapté à tes envies, à ton niveau et à tes objectifs.
+              </p>
+              <button
+                type="button"
+                class="mt-4 inline-flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#22c95e] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#25D366]"
+                @click="handleGuideContactClick"
+              >
+                <img src="~/assets/images/logo-whatsapp.png" alt="" class="h-5 w-5 object-contain" aria-hidden="true" />
+                Contacter {{ moniteurContactFirstName }}
+              </button>
+            </section>
+            <GuideGoogleReviews v-if="moniteurGoogleBusiness" :business="moniteurGoogleBusiness" />
           </div>
         </section>
 
@@ -259,6 +253,7 @@
 </template>
 
 <script setup lang="ts">
+import GuideGoogleReviews from '~/components/GuideGoogleReviews.vue'
 import { buildStoredSrcset, normalizeStoredVariants, resolveStoredImageSrc } from '~/composables/useStoredImageVariants'
 import { getGuideRoleDativeLabel, getGuideRoleLabel, getGuideRoleLabelWithArticle, getGuideRoleReferenceLabel } from '~~/shared/utils/guide-gender'
 import { getPublicFutureSessionThresholdMs } from '~~/shared/utils/public-stage-sessions'
@@ -403,10 +398,8 @@ const serviceAreasForSeo = computed(() => {
   return values
 })
 const showFullBio = ref(false)
-const showServiceAreas = ref(false)
 watch(slug, () => {
   showFullBio.value = false
-  showServiceAreas.value = false
 })
 const moniteurBioValue = computed(() => moniteur.value?.bio?.trim() || '')
 const moniteurBioFallback = computed(() => {
