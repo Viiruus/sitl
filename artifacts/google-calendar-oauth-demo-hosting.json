@@ -1,0 +1,18 @@
+{
+  "provider": "Vercel Blob",
+  "url": "https://eugwd0mzojjc5dco.public.blob.vercel-storage.com/oauth-validation/google-calendar-oauth-demo-2026-12-14-3ihaCGuWrSLaea9SrzSWv2kpjluZCl.mp4",
+  "pathname": "oauth-validation/google-calendar-oauth-demo-2026-12-14-3ihaCGuWrSLaea9SrzSWv2kpjluZCl.mp4",
+  "contentType": "video/mp4",
+  "bytes": 4529661,
+  "sha256": "232b3e3aeaf1c5126778b433643aaebe1931107d290b978dc75c4b34b5275bfe",
+  "uploadedAt": "2026-12-14T17:37:24.557Z",
+  "verification": {
+    "anonymousHttpStatus": 200,
+    "rangeHttpStatus": 206,
+    "identicalSha256": true,
+    "contentType": "video/mp4",
+    "contentDisposition": "inline; filename=\"google-calendar-oauth-demo-2026-12-14-3ihaCGuWrSLaea9SrzSWv2kpjluZCl.mp4\"",
+    "xRobotsTag": null,
+    "checkedAt": "2026-12-14T17:37:25.047Z"
+  }
+}

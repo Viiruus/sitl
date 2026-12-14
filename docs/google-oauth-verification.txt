@@ -1,0 +1,382 @@
+DOSSIER DE VALIDATION GOOGLE OAUTH — BRIGADE DU KIFF
+Préparé le 13 décembre 2026 à partir du code du site et des captures fournies.
+Statut au 14 décembre 2026 : demande envoyée ; accès aux données en cours d'examen.
+La vidéo YouTube et les informations requises sont enregistrées dans le dossier.
+La vidéo Agenda a été enregistrée le 14 décembre 2026 avec les vrais échanges
+OAuth et API Google, puis hébergée sur Vercel Blob. Son accès sans connexion est
+vérifié. La première tentative de soumission a révélé que le champ vidéo impose
+une URL YouTube : le lien MP4 Vercel est refusé. L'utilisateur a depuis fourni la
+vidéo sur YouTube ; l'accès anonyme est vérifié et Google a confirmé la soumission.
+
+URL YouTube fournie par l'utilisateur pour le dossier :
+https://youtu.be/o9DHvpLg3yk
+
+URL du MP4 à télécharger pour l'envoyer sur YouTube (refusée dans le formulaire) :
+https://eugwd0mzojjc5dco.public.blob.vercel-storage.com/oauth-validation/google-calendar-oauth-demo-2026-12-14-3ihaCGuWrSLaea9SrzSWv2kpjluZCl.mp4
+
+1. ÉTAT CONSTATÉ ET PÉRIMÈTRE
+
+Les captures initiales montraient un branding validé, une application externe en
+production et un centre de validation ne recensant aucun accès sensible ou
+restreint. L'audit ultérieur de la console authentifiée a confirmé que les trois
+autorisations Agenda sont désormais présentes dans le projet brigade-du-kiff :
+calendar.calendarlist.readonly et calendar.events.freebusy sont classées non
+sensibles ; calendar.events.owned est sensible et doit être validée par Google.
+Le client OAuth Agenda et le client de connexion correspondent aux identifiants
+locaux du site ; Google Calendar API est déjà activée. Aucun ajout ou retrait de
+scope n'a été nécessaire pendant l'audit. Déclarer une autorisation ne remplace
+pas sa validation par Google et ne supprime pas immédiatement l'avertissement.
+
+Le branding étant validé, conserver les paramètres déjà approuvés sauf problème
+identifié. Le champ facultatif « Conditions d'utilisation » pointe actuellement
+vers /application, qui est une présentation et non des conditions d'utilisation :
+ne pas présenter ce contenu comme des conditions contractuelles dans le dossier.
+
+Présentation : https://www.brigadedukiff.com/application
+Confidentialité : https://www.brigadedukiff.com/politique-de-confidentialite#services-google
+Domaine autorisé : brigadedukiff.com
+Console : https://console.cloud.google.com/auth/verification?project=brigade-du-kiff
+Scopes : https://console.cloud.google.com/auth/scopes?project=brigade-du-kiff
+Formulaire : https://console.cloud.google.com/auth/verification/submit?project=brigade-du-kiff
+
+2. DESCRIPTION DE L'APPLICATION — TEXTE ANGLAIS À COLLER
+
+Brigade du kiff is a French climbing platform connecting climbers with professional
+climbing instructors. Visitors can browse instructor profiles and climbing outings.
+Climbers can join scheduled departures or book an available date for an on-demand
+outing. Instructors manage outings, departures, bookings and their working hours.
+Google Calendar is connected voluntarily by instructors to prevent scheduling
+conflicts and add booked departures to their chosen calendar. Public visitors see
+available booking times, never the instructor's personal calendar event details.
+Bookings do not trigger online payment; the instructor handles follow-up with the
+participants. Google sign-in and the optional Business Profile integration are
+separate authorization flows.
+
+3. AUTORISATIONS AGENDA EXACTES À DÉCLARER
+
+https://www.googleapis.com/auth/calendar.calendarlist.readonly
+https://www.googleapis.com/auth/calendar.events.freebusy
+https://www.googleapis.com/auth/calendar.events.owned
+
+Ne pas ajouter les scopes plus larges /auth/calendar ou /auth/calendar.events.
+Conserver aussi les scopes d'identité réellement utilisés pour la connexion Google
+(openid, email, profile, selon la présentation de la console).
+
+4. JUSTIFICATION PAR AUTORISATION — TEXTES ANGLAIS À COLLER
+
+calendar.calendarlist.readonly
+The instructor chooses which subscribed calendars are checked for conflicts and
+which owned calendar receives booked climbing departures. We list calendar names,
+IDs and access roles and check that the destination calendar is owned by the
+instructor. Calendar list write access is not needed or requested.
+
+calendar.events.freebusy
+We query busy intervals only for calendars selected by the instructor and within
+the booking period being evaluated. We combine these intervals with the
+instructor's working hours, absences, minimum notice and the outing's duration
+and season to offer conflict-free booking slots. Personal event titles and
+descriptions are not needed for this availability calculation or shown publicly.
+
+calendar.events.owned
+When a climber books a new on-demand date, we create a private busy event in the
+instructor's selected owned calendar and store its ID with the departure. We
+update this event when its departure is rescheduled and delete it when the
+departure is removed. During rescheduling we also check overlapping events in
+that owned calendar while excluding the departure's own event, so that another
+appointment still blocks the new time. Free/busy access alone cannot create,
+update or delete events. We do not request event management access to calendars
+the instructor does not own.
+
+5. JUSTIFICATION GROUPÉE COURTE — SI LE FORMULAIRE A UN CHAMP UNIQUE
+
+Brigade du kiff lets climbing instructors accept on-demand outing bookings.
+calendar.calendarlist.readonly lets each instructor select calendars to check
+and an owned destination calendar. calendar.events.freebusy provides occupied
+intervals; these are combined with working hours and absences to offer free slots
+without exposing personal event details. calendar.events.owned creates private
+busy events for booked departures, updates them when rescheduled and deletes
+them when removed. Rescheduling checks overlapping owned-calendar events while
+excluding the departure's own event. Free/busy access alone cannot manage events.
+Visitors see available slots, not personal appointments. Connections are
+voluntary and tokens are encrypted server-side.
+
+6. BUSINESS PROFILE — AUTRE FLUX PRÉSENT DANS LE CODE
+
+Vérifier si ce flux est déployé et utilise le même projet OAuth. Si oui, déclarer
+également l'autorisation ci-dessous et inclure sa démonstration dans la demande.
+Ne pas ignorer une autorisation utilisée en production pour obtenir un dossier
+Agenda artificiellement incomplet. Si un autre projet est utilisé, traiter sa
+validation dans ce projet.
+
+https://www.googleapis.com/auth/business.manage
+
+Justification à coller :
+An instructor can optionally connect a Google Business Profile they manage.
+We list their managed accounts and locations so they can select the correct
+business, then read that location's latest reviews, aggregate rating and review
+count for display on their public instructor profile. We use GET requests for
+these features and do not edit the business or reply to or delete reviews.
+The business.manage scope is required by the Business Profile endpoints used;
+the integration does not request Calendar access through this flow.
+
+L'accès du projet aux API Business Profile nécessite également l'approbation
+spécifique prévue par Google. Elle est distincte de la validation OAuth.
+
+7. VIDÉO RÉELLE — SCÉNARIO DE RÉFÉRENCE
+
+La démonstration Agenda est désormais enregistrée ; voir le bilan en section 11.
+Le scénario ci-dessous conserve aussi les étapes facultatives de Business Profile,
+qui ne figurent pas dans cette vidéo consacrée à Google Agenda.
+
+Utiliser l'application et de vrais échanges avec Google, avec ses propres comptes
+et des réservations de démonstration identifiables. Ne pas présenter les tests
+automatisés avec Google simulé comme une preuve de fonctionnement OAuth.
+Prévoir un compte moniteur de démonstration : le callback de connexion Agenda
+dépublie automatiquement toutes les sorties de ce moniteur, y compris lors
+d'une reconnexion. Ne pas reconnecter le compte d'un moniteur actif uniquement
+pour filmer sans avoir traité cet effet sur ses sorties publiées.
+Le consentement Google doit être affiché intégralement en anglais, avec les
+autorisations exactes du dossier. Montrer chaque flux soumis et sa fonctionnalité.
+Le reste de l'interface peut être en français ; les sous-titres ci-dessous
+expliquent les actions au réviseur.
+
+A. Ouvrir https://www.brigadedukiff.com/application puis l'espace moniteur.
+   Sous-titre : Brigade du kiff connects climbers with professional instructors.
+
+B. Depuis « Mes disponibilités », connecter Google Agenda. Montrer le nom de
+   l'application, les permissions et le consentement Google complet en anglais.
+   Sous-titre : The instructor voluntarily authorizes the three Calendar scopes.
+   Ne pas filmer les mots de passe, les codes de connexion ou des clés secrètes.
+
+C. Montrer la liste des agendas et choisir les agendas de conflit et un agenda de
+   destination dont le moniteur est propriétaire ; enregistrer les plages.
+   Sous-titre : Calendar list access lets the instructor choose their calendars.
+
+D. Dans Google Agenda, montrer un rendez-vous de démonstration occupé situé dans
+   une plage réservable. Dans la fiche sortie, montrer que ce créneau est exclu
+   et qu'un créneau libre comparable est disponible.
+   Sous-titre : Busy intervals prevent conflicting bookings. Personal event
+   details are not shown to climbers.
+
+E. Avec un compte grimpeur de démonstration, réserver le créneau libre d'une sortie
+   à la demande. Montrer le départ créé sur le site et l'événement privé occupé
+   correspondant dans l'agenda du moniteur.
+   Sous-titre : A new booking opens a departure and creates a private busy event.
+
+F. Modifier la date du départ depuis l'espace moniteur vers un créneau libre,
+   puis montrer l'événement mis à jour dans Google Agenda.
+   Sous-titre : Rescheduling a departure updates its associated calendar event.
+
+G. Supprimer le départ de démonstration depuis l'espace moniteur, puis montrer que
+   l'événement correspondant a disparu de Google Agenda.
+   Sous-titre : Removing the departure also removes its associated calendar event.
+
+H. Si Business Profile fait partie de la demande, montrer sa connexion distincte
+   depuis le profil moniteur, tout le consentement en anglais, le choix d'une
+   fiche gérée et les derniers avis affichés sur le profil public.
+   Sous-titre : The instructor chooses their managed business. The integration
+   reads its latest reviews for display and does not modify the business.
+
+I. Montrer la section Google de la politique de confidentialité et la page des
+   connexions du compte Google permettant de retirer l'autorisation, sans
+   révoquer une connexion active pour les besoins de la démonstration. Si le
+   flux Business Profile est soumis, montrer aussi son bouton de déconnexion
+   dans le profil moniteur.
+   Sous-titre : Connections are optional. Users can disconnect the integrations
+   and revoke access through their Google Account.
+
+Le formulaire actuel impose un lien YouTube. Héberger la vidéo en mode non
+répertorié sur YouTube, puis vérifier sa lecture sans connexion avant de renseigner
+son URL. Le lien Vercel reste utilisable pour récupérer le MP4 original.
+
+8. FINALISATION DANS GOOGLE CLOUD
+
+- Comparer les clients OAuth du site à ceux du projet avant de modifier les scopes.
+- Déclarer et enregistrer les autorisations réellement utilisées.
+- Ouvrir le Centre de validation et compléter les champs proposés avec les textes
+  ci-dessus, adaptés au périmètre exact demandé par la console.
+- Fournir la vidéo réelle et accessible avec une URL YouTube acceptée par le champ.
+- Soumettre la demande lorsque le dossier est complet ; conserver l'accusé de
+  réception et répondre aux éventuelles demandes de l'équipe de validation.
+- La décision de validation appartient à Google ; ne pas la confondre avec
+  l'enregistrement de la configuration ou avec la soumission du dossier.
+
+9. SOURCES ET CORRESPONDANCES TECHNIQUES
+
+Soumission : https://support.google.com/cloud/answer/13461325?hl=en
+Vidéo : https://support.google.com/cloud/answer/13804565?hl=en
+Scopes Agenda : https://developers.google.com/workspace/calendar/api/auth
+Business Profile : https://developers.google.com/my-business/content/basic-setup
+
+Sources dans le dépôt :
+server/utils/guide-calendar.ts : scopes Agenda, freeBusy, suppression d'événement.
+server/api/guides/calendar/index.get.ts : liste des agendas.
+server/api/guides/calendar/index.put.ts : propriété et sélection des agendas.
+server/api/aventures/[slug]/book-on-demand.post.ts : création de l'événement.
+server/utils/guide-departures.ts : conflits et déplacement de l'événement.
+server/utils/guide-business.ts : scope Business Profile et lecture des avis.
+server/utils/google-oauth.ts : scopes d'identité par défaut.
+
+10. BILAN DES INTERVENTIONS DANS GOOGLE CLOUD
+
+Audit authentifié terminé :
+- Projet brigade-du-kiff, numéro 272126887553.
+- Branding validé et visible ; audience externe, application en production.
+- Les trois scopes Agenda sont déjà déclarés et l'API Calendar est activée.
+- Les scopes openid, userinfo.email et userinfo.profile sont également présents.
+- Aucun scope large /auth/calendar ou /auth/calendar.events n'a été constaté.
+- business.manage est absent ; il n'a pas été ajouté pendant cette intervention.
+- L'autorisation sensible calendar.events.owned reste non validée.
+
+Tentative de préparation du formulaire :
+- La justification groupée a été saisie sur la page des scopes en mode validation.
+  Sa sauvegarde durable n'est pas confirmée.
+- Le champ « Informations supplémentaires » a reçu la description complète
+  (763 caractères), mais s'est vidé après navigation : il n'est pas sauvegardé.
+- Aucun bouton « Enregistrer un brouillon » n'a été constaté sur la page d'envoi,
+  qui propose « Confirmer » (soumission) et « Cancel ».
+- La console signale : « Les champs suivants sont manquants pour un ou plusieurs
+  des champs d'application demandés : vidéo de démonstration. »
+- Aucun lien vidéo fictif n'a été saisi ; aucune demande n'a été soumise.
+
+Les textes ci-dessus restent donc la copie durable du dossier. Après hébergement
+du MP4 sur YouTube, renseigner la vidéo et la justification sur la page des
+scopes en mode validation, sauvegarder, puis compléter à nouveau « Informations
+supplémentaires » sur la page d'envoi et soumettre le dossier complet.
+
+11. VIDÉO AGENDA ENREGISTRÉE LE 14 DÉCEMBRE 2026
+
+Fichier : artifacts/google-calendar-oauth-demo.mp4
+Durée : 3 minutes 16 secondes. Explications écrites en anglais, sans audio.
+
+La vidéo utilise une instance locale isolée du site et une base de démonstration,
+avec les vrais écrans OAuth Google et les vrais appels à Google Calendar API.
+Le client OAuth existant et l'agenda « Brigade du kiff » sont utilisés avec
+l'autorisation de Nicolas. Les comptes moniteur et grimpeur dans l'application
+sont fictifs. Aucun compte moniteur actif n'a été reconnecté pour filmer.
+
+Séquences : présentation de l'application, connexion Google avec consentement
+en anglais et affichage des trois permissions, choix des agendas, plages
+réservables, prise en compte d'un conflit, réservation à la demande, déplacement
+du départ et événement Google correspondant, suppression de la réservation puis
+du départ.
+
+Vérifications réelles effectuées :
+- Création puis déplacement de l'événement Google associé au départ.
+- Un événement privé occupé de test le 22 décembre bloque cette date ; le 21
+  reste disponible. Après suppression du test, le 22 redevient réservable.
+- La réservation de démonstration est supprimée et son départ est annulé.
+- Google confirme le statut cancelled des deux événements de démonstration.
+- Les 45 images de la capture initiale contenant une vue Agenda plus large sont
+  exclues du montage. Seule la fiche de l'événement de test est conservée, avec
+  l'extérieur de la fiche masqué pour préserver les autres rendez-vous.
+- Les mots de passe, codes de connexion et paramètres OAuth des URL ne sont pas
+  inclus dans le fichier livré.
+- Le MP4 H.264 (1440 × 888, 24 images/seconde) a été décodé intégralement sans
+  erreur. Les écrans de consentement, de conflit, de réservation, de déplacement,
+  de l'événement Google et de suppression ont été contrôlés visuellement.
+
+Hébergement effectué le 14 décembre 2026 à 18 h 37 (Europe/Paris) sur le stockage
+Vercel Blob existant du projet bdk. Vérifications sans Cookie ni Authorization :
+réponse HTTP 200, type video/mp4, contenu distant identique au MP4 local (SHA-256),
+et réponse HTTP 206 correcte pour une lecture partielle. Aucun redéploiement du
+site n'a été nécessaire. Le fichier n'a pas été ajouté aux pages du site.
+
+Les métadonnées et le résultat des contrôles sont conservés dans
+artifacts/google-calendar-oauth-demo-hosting.json. L'utilisateur a depuis fourni
+l'URL YouTube o9DHvpLg3yk, jointe à la demande dont Google a confirmé la réception.
+
+12. TENTATIVE DE SOUMISSION AVEC LE MP4 VERCEL — 14 DÉCEMBRE 2026
+
+La session Google enregistrée dans TinyFish a permis d'ouvrir le formulaire.
+L'URL Vercel a été refusée lors de l'enregistrement de la page des autorisations :
+« Veuillez saisir un lien YouTube valide commençant par "https://youtube.com"
+ou "https://youtu.be". »
+
+La justification de calendar.events.owned était préremplie (670/1000 caractères).
+Aucun champ n'a été confirmé sauvegardé durant cette tentative. Aucune demande
+n'a été soumise et aucun accusé de réception n'a été obtenu.
+
+Page exacte où reprendre après l'hébergement YouTube :
+https://console.cloud.google.com/auth/scopes;verificationMode=true?project=brigade-du-kiff
+
+Puis formulaire de soumission :
+https://console.cloud.google.com/auth/verification/submit?project=brigade-du-kiff
+
+Exécution TinyFish terminée : 4d0bcb7b-8fbc-4391-8ad5-8ad73a67d126.
+
+13. PRÉPARATION DE L'ENVOI YOUTUBE — 14 DÉCEMBRE 2026
+
+L'utilisateur a autorisé l'envoi en mode non répertorié et confirmé avoir
+enregistré sa connexion YouTube dans la fenêtre sécurisée.
+
+Titre préparé : Brigade du kiff - Google Calendar OAuth verification demo
+Source : le MP4 existant de 4 529 661 octets, sans réencodage supplémentaire.
+Le lien Vercel avec ?download=1 répond HTTP 200 avec Content-Disposition:
+attachment et permet de récupérer ce fichier.
+
+Première tentative YouTube : exécution deb7b23e-a344-4bcf-8343-c633bb9d8109.
+YouTube Studio a demandé « Validez votre identité », puis redirigé vers la
+connexion Google. L'automatisation s'est arrêtée sur cette vérification
+supplémentaire : aucune vidéo n'a été envoyée et aucune URL YouTube n'est créée.
+Une nouvelle fenêtre sécurisée a été proposée pour permettre à l'utilisateur
+de terminer cette vérification avant de reprendre l'envoi.
+
+L'utilisateur a ensuite confirmé avoir terminé cette seconde vérification et
+enregistré la connexion. La nouvelle exécution
+6cb998df-f65f-4969-b664-9dd5fae6947e a accédé à la chaîne Nicolas Guillemain et à
+la page d'envoi :
+https://studio.youtube.com/channel/UC51bd08pLW33AYl_o_sukNw/videos/upload
+
+Le blocage restant est une limitation des outils du navigateur TinyFish : ils ne
+peuvent ni télécharger le binaire dans leur système de fichiers de session, ni
+sélectionner un fichier via la boîte native de YouTube Studio. Cette tentative
+s'est terminée sans envoi et sans URL vidéo. Les erreurs intermittentes de
+réauthentification de l'application TinyFish ont été résolues suffisamment pour
+obtenir ce résultat final ; elles ne constituent pas le blocage de l'envoi.
+
+L'intégration vidIQ, dont le catalogue annonce la prise en charge des envois
+YouTube, a été proposée comme autre moyen de transférer le MP4. Son installation
+et sa connexion ne sont pas confirmées. L'utilisateur peut aussi déposer le MP4
+dans YouTube Studio en mode non répertorié, puis la validation Google pourra
+reprendre avec l'URL YouTube obtenue. Ces automatisations n'ont créé aucune vidéo.
+
+14. VIDÉO YOUTUBE FOURNIE ET REPRISE DE LA SOUMISSION
+
+L'utilisateur a fourni https://youtu.be/o9DHvpLg3yk et demandé de terminer la
+validation. Vérification anonyme via YouTube oEmbed : HTTP 200, titre
+« google calendar oauth demo », chaîne « Nicolas Guillemain ».
+
+La soumission a été terminée avec ce lien, en conservant les autorisations Agenda
+et la configuration déjà approuvée. Exécution TinyFish terminée :
+3b5bc558-391e-417f-98aa-f5ac7dc0ff0c.
+
+15. DEMANDE ENVOYÉE — ACCUSÉ DE RÉCEPTION GOOGLE
+
+La page des autorisations a été enregistrée avec https://youtu.be/o9DHvpLg3yk
+et la justification existante de calendar.events.owned (670 caractères).
+Le champ d'informations complémentaires a reçu la description de l'application
+(898 caractères). Le questionnaire a été complété pour l'application externe
+en production, les déclarations requises acceptées, puis le bouton
+« Envoyer pour validation » a été actionné.
+
+Statut exact affiché dans le Centre de validation :
+« L'accès aux données de votre application est en cours d'examen. »
+
+Accusé de réception exact :
+« L'équipe Confiance et sécurité a reçu votre formulaire. Elle vous contactera
+par e-mail si nécessaire. Le processus de vérification peut prendre entre quatre
+et six semaines. Attendez-vous à recevoir le premier e-mail de notre équipe
+Confiance et sécurité sous trois à cinq jours. Le dernier écran de consentement
+à avoir été approuvé est encore utilisé. »
+
+Autorisations du dossier : calendar.calendarlist.readonly,
+calendar.events.freebusy, calendar.events.owned, userinfo.email,
+userinfo.profile et openid. Aucun ajout ou retrait d'autorisation n'a été fait.
+Le branding reste approuvé. La validation de l'accès aux données est en attente
+de la décision de Google ; elle n'est pas encore accordée.
+
+Suivi : https://console.cloud.google.com/auth/verification?project=brigade-du-kiff
+Aucun numéro de dossier n'est affiché dans le Centre de validation.
+Accusé et métadonnées conservés dans
+artifacts/google-oauth-verification-submission.json.

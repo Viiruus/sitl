@@ -1,0 +1,25 @@
+{
+  "projectId": "brigade-du-kiff",
+  "projectNumber": "272126887553",
+  "application": "Brigade du kiff",
+  "submitted": true,
+  "status": "pending_review",
+  "statusText": "L'accès aux données de votre application est en cours d'examen.",
+  "brandingStatus": "Votre branding a été validé et est visible par les utilisateurs.",
+  "videoUrl": "https://youtu.be/o9DHvpLg3yk",
+  "verificationUrl": "https://console.cloud.google.com/auth/verification?project=brigade-du-kiff",
+  "referenceId": null,
+  "submittedScopes": [
+    "calendar.calendarlist.readonly",
+    "calendar.events.freebusy",
+    "calendar.events.owned",
+    "userinfo.email",
+    "userinfo.profile",
+    "openid"
+  ],
+  "confirmationText": "L'équipe Confiance et sécurité a reçu votre formulaire. Elle vous contactera par e-mail si nécessaire. Le processus de vérification peut prendre entre quatre et six semaines. Attendez-vous à recevoir le premier e-mail de notre équipe Confiance et sécurité sous trois à cinq jours. Le dernier écran de consentement à avoir été approuvé est encore utilisé.",
+  "sourceRunId": "3b5bc558-391e-417f-98aa-f5ac7dc0ff0c",
+  "sourceRunUrl": "https://agent.tinyfish.ai/runs/3b5bc558-391e-417f-98aa-f5ac7dc0ff0c",
+  "recordedAt": "2026-12-14T18:20:12.247Z",
+  "blockers": []
+}

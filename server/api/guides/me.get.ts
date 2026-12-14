@@ -34,6 +34,7 @@ const mapGuide = (user: any) => ({
   instagramUrl: user.guideProfile?.instagramUrl || null,
   googleBusinessUrl: user.guideProfile?.googleBusinessUrl || null,
   googlePlaceId: user.guideProfile?.googlePlaceId || null,
+  professionalCardNumber: user.guideProfile?.professionalCardNumber || null,
   aventuresPubliees: user.aventures?.filter((aventure: any) => aventure?.estPublie).length ?? 0,
   prochainesSessions: user.aventures?.reduce((total: number, a: any) => total + (a.sessions?.length ?? 0), 0) ?? 0,
 })
