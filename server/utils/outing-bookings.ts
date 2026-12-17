@@ -1,3 +1,5 @@
+import { assertNoConfirmedDepartureConflict } from './departure-conflicts'
+import { isFixedBundle, bundleRegistrationOpen, formatBundlePeriod } from '~~/shared/utils/outing-bundle'
 import { normalizePhoneNumber } from '~~/shared/utils/phone-number'
 import { formatBookingStageDate, sendClimberSubscriptionOkViaWhatsapp, sendGuideNewSubscriptionViaWhatsapp } from './whatsapp-booking-subscription'
 
@@ -12,10 +14,12 @@ export async function reserveDeparture(tx: any, sessionId: number, userId: numbe
   if (!departure?.aventure.estPublie) throw createError({ statusCode: 404, statusMessage: 'Sortie introuvable.' })
   const existing = await tx.booking.findFirst({ where: { sessionId, userId, statut: { not: 'ANNULEE' } } })
   if (existing) return { booking: existing, already: true, departure }
-  if (departure.statut !== 'OUVERT' || +departure.dateDebut <= Date.now()) throw createError({ statusCode: 409, statusMessage: 'Ce départ n’est plus ouvert aux réservations.' })
+  const bundleClosed = departure.inscriptionForfait && (!isFixedBundle(departure.aventure) || !bundleRegistrationOpen(departure.aventure) || +departure.dateFin <= Date.now())
+  if (departure.statut !== 'OUVERT' || bundleClosed || (!departure.inscriptionForfait && +departure.dateDebut <= Date.now())) throw createError({ statusCode: 409, statusMessage: 'Ce départ n’est plus ouvert aux réservations.' })
   const occupied = await tx.booking.aggregate({ where: { sessionId, statut: { not: 'ANNULEE' } }, _sum: { participants: true } })
   const reserved = occupied._sum.participants || 0
   if (reserved + participants > Math.min(departure.placesTotales, departure.aventure.placesMax)) throw createError({ statusCode: 409, statusMessage: 'Il ne reste pas assez de places pour ce départ.' })
+  if (!departure.inscriptionForfait) await assertNoConfirmedDepartureConflict(tx, departure.aventure.guideId, departure.dateDebut, departure.premiereSeanceFin || departure.dateFin, departure.id)
   const booking = await tx.booking.create({ data: {
     sessionId, userId, participants, montant: participants * (departure.prixSpecifique ?? departure.aventure.prixParPersonne), statut: 'CONFIRMEE',
   } })
@@ -32,7 +36,7 @@ export async function notifyOutingBooking(result: { booking: any; already: boole
   const details = {
     stageTitle: departure.aventure.titre,
     stageLocalization: departure.aventure.lieuLabel || 'Lieu à confirmer',
-    stageDate: formatBookingStageDate(departure.dateDebut, departure.dateFin),
+    stageDate: departure.inscriptionForfait ? `${formatBundlePeriod(departure.aventure)} · séances à organiser avec le moniteur` : formatBookingStageDate(departure.dateDebut, departure.dateFin),
     climberFirstName: climber.firstName,
     climberLastName: climber.lastName,
     climberPhoneNumber: climberPhone,

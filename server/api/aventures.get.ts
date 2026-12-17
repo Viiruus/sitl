@@ -1,3 +1,4 @@
+import { isFixedBundle, bundleRegistrationOpen, bundleReservedPlaces } from '~~/shared/utils/outing-bundle'
 // server/api/aventures.get.ts
 import { prisma } from "../utils/prisma";
 import { sanitizePublicImageUrl, sanitizePublicImageVariants } from "../utils/public-image";
@@ -29,7 +30,11 @@ export default defineEventHandler(async (event) => {
         discipline: true,
         formule: true,
         offreType: true,
+        onDemandEnabled: true,
         nombreSeances: true,
+        formatSeance: true,
+        forfaitDebut: true,
+        forfaitFin: true,
         periodeJours: true,
         placesMin: true,
         lieuLabel: true,
@@ -53,6 +58,7 @@ export default defineEventHandler(async (event) => {
         sessions: {
           where: upcomingSessionWhere,
           select: {
+            inscriptionForfait: true,
             dateDebut: true,
             dateFin: true,
             placesReservees: true,
@@ -111,9 +117,13 @@ export default defineEventHandler(async (event) => {
       formule: a.formule,
       offreType: a.offreType,
       nombreSeances: a.nombreSeances,
+      formatSeance: a.formatSeance,
+      forfaitDebut: a.forfaitDebut,
+      forfaitFin: a.forfaitFin,
       periodeJours: a.periodeJours,
       placesMin: a.placesMin,
-      onDemandAvailable: hasBookableWindows(a.guide?.calendarConnection?.availability),
+      bundleRegistrationAvailable: bundleRegistrationOpen(a),
+      onDemandAvailable: !isFixedBundle(a) && a.onDemandEnabled !== false && hasBookableWindows(a.guide?.calendarConnection?.availability),
       lieuLabel: a.lieuLabel,
       latitude: a.latitude,
       longitude: a.longitude,
@@ -127,10 +137,10 @@ export default defineEventHandler(async (event) => {
       guideDepartment: a.guide?.department || null,
       guideBaseLocation: a.guide?.guideProfile?.baseLocation || null,
       guideGender: a.guide?.guideProfile?.gender || null,
-      hasSessions: a.sessions.length > 0,
+      hasSessions: a.sessions.some((session: any) => !session.inscriptionForfait),
       sessions: serializeSessions(a.sessions),
       nextSession: findNextSession(a.sessions),
-      estComplet: isStageSoldOut(a.sessions, a.placesMax),
+      estComplet: isFixedBundle(a) ? bundleReservedPlaces(a.sessions) >= a.placesMax : isStageSoldOut(a.sessions, a.placesMax),
     })),
   };
 });
@@ -143,7 +153,7 @@ const parsePositiveInt = (value: unknown, fallback: number) => {
 };
 
 const buildUpcomingSessionWhere = (threshold: Date) => ({
-  dateDebut: { gte: threshold },
+  OR: [{ inscriptionForfait: false, dateDebut: { gte: threshold } }, { inscriptionForfait: true, dateFin: { gte: threshold } }],
   statut: { in: ['OUVERT', 'COMPLET'] },
 });
 
@@ -172,9 +182,13 @@ const selectHomepageAventures = (aventures: any[], limit: number) => {
         formule: a.formule,
       offreType: a.offreType,
       nombreSeances: a.nombreSeances,
+      formatSeance: a.formatSeance,
+      forfaitDebut: a.forfaitDebut,
+      forfaitFin: a.forfaitFin,
       periodeJours: a.periodeJours,
       placesMin: a.placesMin,
-      onDemandAvailable: hasBookableWindows(a.guide?.calendarConnection?.availability),
+      bundleRegistrationAvailable: bundleRegistrationOpen(a),
+      onDemandAvailable: !isFixedBundle(a) && a.onDemandEnabled !== false && hasBookableWindows(a.guide?.calendarConnection?.availability),
         lieuLabel: a.lieuLabel,
         latitude: a.latitude,
         longitude: a.longitude,
@@ -191,7 +205,7 @@ const selectHomepageAventures = (aventures: any[], limit: number) => {
         sessions: serializeSessions(a.sessions),
         nextSession,
         nextSessionDate,
-        estComplet: isStageSoldOut(a.sessions, a.placesMax),
+        estComplet: isFixedBundle(a) ? bundleReservedPlaces(a.sessions) >= a.placesMax : isStageSoldOut(a.sessions, a.placesMax),
       };
     })
     .sort((a, b) => {
@@ -207,13 +221,13 @@ const selectHomepageAventures = (aventures: any[], limit: number) => {
 };
 
 const isPubliclyBookable = (aventure: any) =>
-  aventure.sessions.length > 0 || hasBookableWindows(aventure.guide?.calendarConnection?.availability);
+  bundleRegistrationOpen(aventure) || aventure.sessions.some((session: any) => !session.inscriptionForfait) || (!isFixedBundle(aventure) && aventure.onDemandEnabled !== false && hasBookableWindows(aventure.guide?.calendarConnection?.availability));
 
 const findNextSession = (sessions: any[]) => {
   const thresholdMs = getPublicFutureSessionThreshold().getTime();
 
   const future = (sessions ?? [])
-    .filter((s: any) => s?.dateDebut)
+    .filter((s: any) => s?.dateDebut && !s.inscriptionForfait)
     .map((s: any) => ({ ...s, _ts: new Date(s.dateDebut).getTime() }))
     .filter((s: any) => !Number.isNaN(s._ts) && s._ts >= thresholdMs)
     .sort((a: any, b: any) => a._ts - b._ts);
@@ -225,7 +239,7 @@ const findNextSession = (sessions: any[]) => {
 };
 
 const serializeSessions = (sessions: any[]) =>
-  (sessions ?? []).map((session: any) => ({
+  (sessions ?? []).filter((session: any) => !session.inscriptionForfait).map((session: any) => ({
     id: session.id,
     dateDebut: session.dateDebut,
     dateFin: session.dateFin,

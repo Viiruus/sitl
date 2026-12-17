@@ -44,6 +44,7 @@ watch(open, (val) => {
   if (!val) {
     resetState()
     if (!skipPendingClear.value && !loggedIn.value && typeof window !== 'undefined') {
+      window.localStorage.removeItem('bdk_pending_bundle')
       window.localStorage.removeItem('bdk_pending_ondemand')
       window.localStorage.removeItem(pendingBookingKey)
       window.localStorage.removeItem(pendingBookingIntentKey)
@@ -66,6 +67,18 @@ const redirectAfterAuth = async () => {
   }
 
   if (typeof window !== 'undefined') {
+    const bundleRaw = window.localStorage.getItem('bdk_pending_bundle')
+    if (bundleRaw) {
+      try {
+        const pending = JSON.parse(bundleRaw)
+        if (typeof pending.slug === 'string' && /^[a-z0-9-]+$/.test(pending.slug) && pending.expires > Date.now()) {
+          await router.push(`/sorties-escalade/${pending.slug}`)
+          return
+        }
+      } catch {}
+      window.localStorage.removeItem('bdk_pending_bundle')
+    }
+
     const onDemandRaw = window.localStorage.getItem('bdk_pending_ondemand')
     if (onDemandRaw) {
       try {

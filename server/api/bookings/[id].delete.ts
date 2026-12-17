@@ -1,3 +1,4 @@
+import { formatBundlePeriod } from '~~/shared/utils/outing-bundle'
 import { normalizePhoneNumber } from '~~/shared/utils/phone-number'
 import { prisma } from '../../utils/prisma'
 import {

@@ -1,9 +1,10 @@
+import { isFixedBundle } from '~~/shared/utils/outing-bundle'
 import crypto from 'node:crypto'
 import { z } from 'zod'
 import { prisma } from '../../../utils/prisma'
 import { assertClimberOnboardingComplete } from '../../../utils/climber-onboarding'
 import { availableOutingSlots, guideCalendarClient, bundleEnd } from '../../../utils/guide-calendar'
-import { localDate, overlaps } from '~~/shared/utils/outing-availability'
+import { localDate } from '~~/shared/utils/outing-availability'
 import { reserveDeparture, notifyOutingBooking } from '../../../utils/outing-bookings'
 import { notifyStageNotificationSubscribers } from '../../../utils/stage-notifications'
 
@@ -18,6 +19,7 @@ export default defineEventHandler(async event => {
   await assertClimberOnboardingComplete(db, climber)
   const aventure = await db.aventure.findFirst({ where: { slug: event.context.params?.slug, estPublie: true } })
   if (!aventure) throw createError({ statusCode: 404, statusMessage: 'Sortie introuvable.' })
+  if (isFixedBundle(aventure) || !aventure.onDemandEnabled) throw createError({ statusCode: 409, message: 'Cette sortie ne propose plus de réservation à la demande. Choisis un départ programmé.' })
   const start = new Date(body.start)
   const existing = await db.aventureSession.findFirst({ where: { aventureId: aventure.id, dateDebut: start, creeALaDemande: true, statut: 'OUVERT' } })
   if (existing) {
@@ -51,11 +53,10 @@ export default defineEventHandler(async event => {
       const current = await tx.guideCalendarConnection.findUniqueOrThrow({ where: { guideId: aventure.guideId } })
       if (current.refreshToken !== connection.refreshToken || current.calendarId !== connection.calendarId || JSON.stringify(current.availability) !== JSON.stringify(connection.availability) || JSON.stringify(current.busyCalendarIds) !== JSON.stringify(connection.busyCalendarIds)) throw createError({ statusCode: 409, statusMessage: 'Les disponibilités viennent de changer. Recharge-les.' })
       const outing = await tx.aventure.findUniqueOrThrow({ where: { id: aventure.id } })
-      if (!outing.estPublie || outing.jours !== aventure.jours || outing.offreType !== aventure.offreType || outing.periodeJours !== aventure.periodeJours || outing.nombreSeances !== aventure.nombreSeances || outing.prixParPersonne !== aventure.prixParPersonne || outing.onDemandFrom !== aventure.onDemandFrom || outing.onDemandUntil !== aventure.onDemandUntil) throw createError({ statusCode: 409, statusMessage: 'La sortie vient de changer. Recharge sa fiche avant de réserver.' })
+      if (!outing.estPublie || !outing.onDemandEnabled || outing.jours !== aventure.jours || outing.offreType !== aventure.offreType || outing.periodeJours !== aventure.periodeJours || outing.nombreSeances !== aventure.nombreSeances || outing.formatSeance !== aventure.formatSeance || outing.forfaitDebut !== aventure.forfaitDebut || outing.forfaitFin !== aventure.forfaitFin || outing.prixParPersonne !== aventure.prixParPersonne || outing.onDemandFrom !== aventure.onDemandFrom || outing.onDemandUntil !== aventure.onDemandUntil) throw createError({ statusCode: 409, statusMessage: 'La sortie vient de changer. Recharge sa fiche avant de réserver.' })
       const opened = await tx.aventureSession.findFirst({ where: { aventureId: outing.id, dateDebut: start, creeALaDemande: true, statut: 'OUVERT' } })
       if (opened) return reserveDeparture(tx, opened.id, climber.id, body.participants)
-      const departures = await tx.aventureSession.findMany({ where: { aventure: { guideId: outing.guideId }, statut: { notIn: ['ANNULE', 'BROUILLON'] } }, select: { dateDebut: true, dateFin: true, premiereSeanceFin: true } })
-      if (departures.some(departure => overlaps(start, slot.end, departure.dateDebut, departure.premiereSeanceFin || departure.dateFin))) throw createError({ statusCode: 409, statusMessage: 'Ce créneau vient d’être réservé. Choisis une autre date.' })
+
       const departure = await tx.aventureSession.create({ data: {
         aventureId: outing.id, dateDebut: start,
         dateFin: outing.offreType === 'FORFAIT' ? bundleEnd(start, new Date(slot.end), outing.periodeJours) : new Date(slot.end),

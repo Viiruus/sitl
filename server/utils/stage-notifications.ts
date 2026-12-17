@@ -66,7 +66,7 @@ const getUpcomingSessions = (sessions: any[]) => {
   today.setHours(0, 0, 0, 0)
 
   return sessions
-    .filter((session) => session?.statut !== 'ANNULE')
+    .filter((session) => session?.statut !== 'ANNULE' && !session.inscriptionForfait)
     .filter((session) => {
       if (!session?.dateDebut) return false
       const time = new Date(session.dateDebut).getTime()

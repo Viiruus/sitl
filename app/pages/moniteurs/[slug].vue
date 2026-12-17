@@ -253,6 +253,7 @@
 </template>
 
 <script setup lang="ts">
+import { isFixedBundle } from '~~/shared/utils/outing-bundle'
 import GuideGoogleReviews from '~/components/GuideGoogleReviews.vue'
 import { buildStoredSrcset, normalizeStoredVariants, resolveStoredImageSrc } from '~/composables/useStoredImageVariants'
 import { getGuideRoleDativeLabel, getGuideRoleLabel, getGuideRoleLabelWithArticle, getGuideRoleReferenceLabel } from '~~/shared/utils/guide-gender'
@@ -297,7 +298,7 @@ const aventures = computed(() =>
 const articles = computed<any[]>(() => data.value?.articles ?? [])
 const outingGroups = computed(() => {
   const thresholdMs = getPublicFutureSessionThresholdMs()
-  const departures = aventures.value.map((outing: any) => {
+  const departures = aventures.value.filter((outing: any) => !isFixedBundle(outing)).map((outing: any) => {
     const sessions = (outing.sessions || [])
       .filter((session: any) => ['OUVERT', 'COMPLET'].includes(session.statut) && +new Date(session.dateDebut) >= thresholdMs)
       .sort((a: any, b: any) => +new Date(a.dateDebut) - +new Date(b.dateDebut))
@@ -310,6 +311,7 @@ const outingGroups = computed(() => {
   return [
     { id: 'guide-departures', kind: 'departure', title: 'Les prochains départs', entries: departures },
     { id: 'guide-on-demand', kind: 'on-demand', title: 'À la demande · choisis ta date', entries: onDemand },
+    { id: 'guide-bundles', kind: 'bundle', title: 'Les forfaits', entries: aventures.value.filter((outing: any) => outing.bundleRegistrationAvailable).map((outing: any) => ({ key: `${outing.id}-bundle`, outing, session: null, sessionCount: 0 })) },
   ].filter(group => group.entries.length)
 })
 const profileOutingCard = (outing: any, session: any) => {

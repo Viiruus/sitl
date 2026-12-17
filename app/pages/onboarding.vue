@@ -136,6 +136,18 @@ const submit = async () => {
         return
       }
 
+      const bundleRaw = window.localStorage.getItem('bdk_pending_bundle')
+      if (bundleRaw) {
+        try {
+          const pending = JSON.parse(bundleRaw)
+          if (typeof pending.slug === 'string' && /^[a-z0-9-]+$/.test(pending.slug) && pending.expires > Date.now()) {
+            await router.push(`/sorties-escalade/${pending.slug}`)
+            return
+          }
+        } catch {}
+        window.localStorage.removeItem('bdk_pending_bundle')
+      }
+
       const onDemandRaw = window.localStorage.getItem('bdk_pending_ondemand')
       if (onDemandRaw) {
         try {

@@ -20,7 +20,7 @@ export default defineEventHandler(async (event) => {
 
   const aventure = await db.aventure.findFirst({
     where: { slug, guideId },
-    select: { id: true, titre: true, slug: true, jours: true, placesMin: true, offreType: true, nombreSeances: true, periodeJours: true },
+    select: { id: true, titre: true, slug: true, jours: true, placesMin: true, offreType: true, nombreSeances: true, periodeJours: true, formatSeance: true, forfaitDebut: true, forfaitFin: true },
   })
 
   if (!aventure) {
@@ -35,7 +35,7 @@ export default defineEventHandler(async (event) => {
       // join sessions even if no bookings: we still fetch sessions separately
     },
     include: {
-      session: { select: { id: true, dateDebut: true, dateFin: true } },
+      session: { select: { id: true, dateDebut: true, dateFin: true, inscriptionForfait: true } },
       user: {
         select: { id: true, firstName: true, lastName: true, email: true, phoneNumber: true, whatsappOptIn: true },
       },
@@ -48,6 +48,7 @@ export default defineEventHandler(async (event) => {
     orderBy: { dateDebut: 'asc' },
     select: {
       id: true,
+      inscriptionForfait: true,
       dateDebut: true,
       dateFin: true,
       statut: true,
@@ -66,6 +67,7 @@ export default defineEventHandler(async (event) => {
       salonOffer: getSalonBookingOffer(b.createdAt),
       session: {
         id: b.session.id,
+        inscriptionForfait: b.session.inscriptionForfait,
         dateDebut: b.session.dateDebut,
         dateFin: b.session.dateFin,
       },

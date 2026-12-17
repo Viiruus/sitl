@@ -81,7 +81,7 @@ const logout = async () => { await clear(); await fetch(); router.push('/moniteu
     </header>
     <section class="rounded-3xl bg-white p-6 ring-1 ring-slate-200 sm:p-8">
       <h2 class="text-xl font-semibold">Google Agenda</h2>
-      <p class="mt-2 text-sm text-slate-600">La connexion est nécessaire pour réserver une sortie à la demande. Une réservation ouvre un départ et bloque le créneau dans ton agenda. Les autres grimpeurs peuvent rejoindre ce départ jusqu’au nombre de places maximum.</p>
+      <p class="mt-2 text-sm text-slate-600">La connexion est nécessaire pour réserver une sortie à la demande. Une réservation ouvre un départ et l’inscrit dans ton agenda. Sur le site, ce créneau bloque de nouvelles sorties seulement quand le minimum d’inscrits est atteint. D’autres grimpeurs peuvent toujours rejoindre ce départ, dans la limite des places disponibles.</p>
       <p v-if="error" role="alert" class="mt-4 text-red-700">Impossible de charger ta connexion. <button class="underline" @click="refresh()">Réessayer</button></p>
       <p v-if="data?.connectionError || route.query.calendar === 'refused'" role="alert" class="mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">{{ data?.connectionError || 'La connexion à Google Agenda n’a pas été autorisée.' }}</p>
       <button v-if="data?.connectionError" type="button" class="mt-3 text-sm font-semibold text-sky-800 underline" @click="refresh()">Réessayer l’accès aux agendas</button>
@@ -100,7 +100,7 @@ const logout = async () => { await clear(); await fetch(); router.push('/moniteu
           </select>
         </label>
         <fieldset><legend class="text-sm font-semibold">Agendas à consulter pour éviter les conflits</legend>
-          <p class="mt-2 text-sm text-slate-600">Seuls les agendas cochés sont consultés. Coche aussi l’agenda où sont inscrits les départs si tu veux tenir compte de ses autres événements.</p>
+          <p class="mt-2 text-sm text-slate-600">Seuls les agendas cochés sont consultés. Coche aussi l’agenda où sont inscrits les départs pour tenir compte de ses autres événements. Les événements des départs non confirmés sont ignorés pour les disponibilités du site.</p>
           <label v-for="calendar in calendars" :key="calendar.id" class="mt-3 flex items-center gap-3 text-sm"><input v-model="form.busyCalendarIds" type="checkbox" :value="calendar.id" /> {{ calendar.label }}</label>
         </fieldset>
       </section>

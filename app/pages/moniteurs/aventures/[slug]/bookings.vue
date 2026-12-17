@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isFixedBundle, formatBundleSummary } from '~~/shared/utils/outing-bundle'
 import GuideShell from '~/components/moniteurs/GuideShell.vue'
 import { departureProgress } from '~~/shared/utils/outing-availability'
 import {
@@ -266,7 +267,7 @@ const deleteSession = async (group: { session: any; bookings: any[] }) => {
         Impossible de charger les inscriptions.
       </div>
       <div v-else-if="!sessions.length" class="mt-6 rounded-2xl border border-dashed border-slate-200 p-8 text-slate-600">
-        Aucune session planifiée pour cette sortie.
+        {{ isFixedBundle(aventure || {}) ? 'Aucune inscription au forfait pour le moment.' : 'Aucune session planifiée pour cette sortie.' }}
       </div>
       <div v-else class="mt-6 space-y-6">
         <div v-if="sessionActionSuccess" role="status" class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700">
@@ -282,9 +283,9 @@ const deleteSession = async (group: { session: any; bookings: any[] }) => {
         >
           <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p class="text-xs uppercase tracking-[0.3em] text-amber-700">Session</p>
+              <p class="text-xs uppercase tracking-[0.3em] text-amber-700">{{ group.session.inscriptionForfait ? 'Inscriptions au forfait' : 'Session' }}</p>
               <h2 class="text-lg font-semibold text-slate-900">
-                {{ formatPeriod(group.session.dateDebut, group.session.dateFin) }}
+                {{ group.session.inscriptionForfait ? formatBundleSummary(aventure) : formatPeriod(group.session.dateDebut, group.session.dateFin) }}
               </h2>
               <p v-if="group.session.statut === 'ANNULE'" class="mt-1 text-xs text-slate-500">Départ supprimé · historique conservé</p>
               <p v-else class="mt-1 text-xs text-amber-800">{{ activeParticipants(group) }} inscrit(s) · {{ departureProgress(activeParticipants(group), aventure?.placesMin || 1) }}</p>
@@ -294,6 +295,7 @@ const deleteSession = async (group: { session: any; bookings: any[] }) => {
                 {{ group.bookings.length }} réservation{{ group.bookings.length > 1 ? 's' : '' }}
               </span>
               <button
+                v-if="!group.session.inscriptionForfait"
                 type="button"
                 class="inline-flex items-center justify-center rounded-full border border-amber-200 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-amber-700 transition hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-60"
                 :disabled="deletingSessionIds[group.session.id] || savingSessionIds[group.session.id] || hasDeletingBooking(group) || group.session.statut === 'ANNULE'"
@@ -302,6 +304,7 @@ const deleteSession = async (group: { session: any; bookings: any[] }) => {
                 Modifier la session
               </button>
               <button
+                v-if="!group.session.inscriptionForfait"
                 type="button"
                 class="inline-flex items-center justify-center rounded-full border border-red-200 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
                 :disabled="deletingSessionIds[group.session.id] || savingSessionIds[group.session.id] || hasDeletingBooking(group) || hasActiveBookings(group) || group.session.statut === 'ANNULE'"

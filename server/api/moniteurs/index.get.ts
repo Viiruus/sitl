@@ -31,6 +31,7 @@ export default defineEventHandler(async () => {
           niveauMinimum: true,
           sessions: {
             where: {
+              inscriptionForfait: false,
               dateDebut: { gte: publicFutureThreshold },
               statut: 'OUVERT',
             },

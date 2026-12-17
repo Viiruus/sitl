@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatBundleSummary, formatBundleQuantity, formatBundlePeriod, bundleSessionLabel, isFixedBundle } from '~~/shared/utils/outing-bundle'
 import GuideShell from '~/components/moniteurs/GuideShell.vue'
 import {
   computeSessionEndFromDuration,
@@ -313,6 +314,7 @@ const handleDeleteAdventure = async (aventure: any) => {
                 <button
                   type="button"
                   class="inline-flex items-center justify-center rounded-full border border-amber-200 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-amber-700 transition hover:border-amber-200"
+                  v-if="!isFixedBundle(aventure)"
                   @click="toggleSessionForm(aventure.slug)"
                 >
                   Ajouter une session
@@ -333,11 +335,14 @@ const handleDeleteAdventure = async (aventure: any) => {
                   Publier
                 </button>
                 <p
-                  v-if="!aventure.estPublie && !aventure.prochainSession"
+                  v-if="!aventure.estPublie && !aventure.prochainSession && aventure.onDemandEnabled"
                   class="text-right text-[11px] text-amber-700"
                 >
                   À la demande : les dates proposées suivent tes plages réservables dans
                   <NuxtLink to="/moniteurs/disponibilites" class="underline">Mes disponibilités</NuxtLink>.
+                </p>
+                <p v-if="!aventure.estPublie && !aventure.prochainSession && !aventure.onDemandEnabled && !isFixedBundle(aventure)" class="text-right text-[11px] text-amber-700">
+                  Ajoute un départ futur pour publier cette sortie sans réservation à la demande.
                 </p>
                 <button
                   v-if="aventure.estPublie"
@@ -365,15 +370,15 @@ const handleDeleteAdventure = async (aventure: any) => {
 
           <div class="mt-4 grid gap-3 text-sm text-slate-600 sm:grid-cols-3">
             <div class="rounded-xl bg-white p-3">
-              <p class="text-xs uppercase tracking-[0.3em] text-slate-500">Prochaine date</p>
+              <p class="text-xs uppercase tracking-[0.3em] text-slate-500">{{ isFixedBundle(aventure) ? 'Période du forfait' : 'Prochaine date' }}</p>
               <p class="font-semibold">
-                {{ aventure.prochainSession ? formatPeriod(aventure.prochainSession.dateDebut, aventure.prochainSession.dateFin) : 'À la demande' }}
+                {{ isFixedBundle(aventure) ? formatBundlePeriod(aventure) : aventure.prochainSession ? formatPeriod(aventure.prochainSession.dateDebut, aventure.prochainSession.dateFin) : aventure.onDemandEnabled ? 'À la demande' : 'Aucun départ programmé' }}
               </p>
             </div>
             <div class="rounded-xl bg-white p-3">
-              <p class="text-xs uppercase tracking-[0.3em] text-slate-500">Sessions</p>
+              <p class="text-xs uppercase tracking-[0.3em] text-slate-500">{{ isFixedBundle(aventure) ? 'Contenu du forfait' : 'Sessions' }}</p>
               <p class="font-semibold">
-                {{ aventure.sessions.length }} programmée{{ aventure.sessions.length > 1 ? 's' : '' }}
+                <template v-if="isFixedBundle(aventure)">{{ formatBundleQuantity(aventure) }}</template><template v-else>{{ aventure.sessions.length }} programmée{{ aventure.sessions.length > 1 ? 's' : '' }}</template>
               </p>
             </div>
             <div class="rounded-xl bg-white p-3">
@@ -390,7 +395,7 @@ const handleDeleteAdventure = async (aventure: any) => {
           >
             <p class="text-sm font-semibold text-amber-700">Ajouter une session</p>
             <p class="text-xs text-slate-500">
-              {{ aventure.offreType === 'FORFAIT' ? `Fixe la première séance (${formatDurationDays(aventure.jours)}). Le forfait comprend ${aventure.nombreSeances} séances sur ${aventure.periodeJours} jours ; tu organises les suivantes avec le groupe.` : `Cette sortie dure ${formatDurationDays(aventure.jours)}. Le départ couvre cette durée.` }}
+              {{ aventure.offreType === 'FORFAIT' ? `Fixe la première ${bundleSessionLabel(aventure)}. Le forfait comprend ${formatBundleSummary(aventure)} ; tu organises les suivantes avec le groupe.` : `Cette sortie dure ${formatDurationDays(aventure.jours)}. Le départ couvre cette durée.` }}
             </p>
             <div class="grid gap-3 sm:grid-cols-4">
               <div class="space-y-1">

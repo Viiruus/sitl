@@ -1,0 +1,1 @@
+ALTER TABLE "Aventure" ADD COLUMN "onDemandEnabled" BOOLEAN NOT NULL DEFAULT true;

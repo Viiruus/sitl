@@ -1,4 +1,5 @@
 import { outingOfferFields, validateOutingOffer } from '../../utils/outing-offer'
+import { isFixedBundle } from '~~/shared/utils/outing-bundle'
 import { z } from 'zod'
 import { prisma } from '../../utils/prisma'
 import { isHalfDayStep } from '~~/shared/utils/aventure-schedule'
@@ -50,6 +51,10 @@ export default defineEventHandler(async (event) => {
   const aventure = await db.aventure.create({
     data: {
       offreType: body.offreType,
+      onDemandEnabled: !isFixedBundle(body) && (body.offreType === 'FORFAIT' || body.onDemandEnabled !== false),
+      formatSeance: body.offreType === 'FORFAIT' ? body.formatSeance : null,
+      forfaitDebut: body.offreType === 'FORFAIT' ? body.forfaitDebut : null,
+      forfaitFin: body.offreType === 'FORFAIT' ? body.forfaitFin : null,
       nombreSeances: body.offreType === 'FORFAIT' ? body.nombreSeances : null,
       periodeJours: body.offreType === 'FORFAIT' ? body.periodeJours : null,
       onDemandFrom: body.onDemandFrom,

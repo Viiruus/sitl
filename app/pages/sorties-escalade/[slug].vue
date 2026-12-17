@@ -119,7 +119,7 @@
                 <div class="pt-4 flex flex-wrap gap-3">
                   <div class="inline-flex items-center gap-2 rounded-full bg-brand-900/70 px-3 py-2 text-sm text-white ring-1 ring-white/10">
                     <span class="text-[10px] uppercase tracking-[0.25em] text-secondaryBrand-200/90">Durée</span>
-                    <span class="font-semibold">{{ stage.offreType === 'FORFAIT' ? `Forfait ${stage.nombreSeances} séances · ${formatDurationDays(stage.jours)} par séance` : formatDurationDays(stage.jours) }}</span>
+                    <span class="font-semibold">{{ stage.offreType === 'FORFAIT' ? `Forfait ${formatBundleQuantity(stage)}` : formatDurationDays(stage.jours) }}</span>
                   </div>
                   <div class="inline-flex items-center gap-2 rounded-full bg-brand-900/70 px-3 py-2 text-sm text-white ring-1 ring-white/10">
                     <span class="text-[10px] uppercase tracking-[0.25em] text-secondaryBrand-200/90">Niveau</span>
@@ -133,7 +133,7 @@
                     v-if="stage.placesMin > 0"
                     class="inline-flex items-center gap-2 rounded-full bg-brand-900/70 px-3 py-2 text-sm text-white ring-1 ring-white/10"
                   >
-                    <span class="text-[10px] uppercase tracking-[0.25em] text-secondaryBrand-200/90">Départ confirmé dès</span>
+                    <span class="text-[10px] uppercase tracking-[0.25em] text-secondaryBrand-200/90">{{ isFixedBundle(stage) ? 'Forfait confirmé dès' : 'Départ confirmé dès' }}</span>
                     <span class="font-semibold">{{ stage.placesMin }} pers.</span>
                   </div>
                   <div class="inline-flex items-center gap-2 rounded-full bg-brand-900/70 px-3 py-2 text-sm text-white ring-1 ring-white/10">
@@ -621,7 +621,7 @@
                   </div>
                   <div class="mt-2 flex items-center gap-3">
                     <h3 class="text-lg font-semibold text-gray-900">
-                      Tu peux partir quand ?
+                      {{ isFixedBundle(stage) ? 'Ton forfait d’escalade' : 'Tu peux partir quand ?' }}
                     </h3>
                     <div class="relative group/info">
                       <div
@@ -647,7 +647,7 @@
                     v-if="stage?.placesMin > 0"
                     class="mt-2 text-xs font-semibold text-gray-700"
                   >
-                    Départ confirmé à partir de {{ stage.placesMin }} participant<span v-if="stage.placesMin > 1">s</span>.
+                    {{ isFixedBundle(stage) ? 'Forfait confirmé' : 'Départ confirmé' }} à partir de {{ stage.placesMin }} participant<span v-if="stage.placesMin > 1">s</span>.
                   </p>
 
                   <!-- Messages -->
@@ -658,7 +658,7 @@
                     {{ bookingError }}
                   </p>
 
-                  <div class="mt-5 space-y-4 text-[15px] text-gray-900">
+                  <div v-if="!isFixedBundle(stage)" class="mt-5 space-y-4 text-[15px] text-gray-900">
                     <template v-if="hasSessions">
                     <div class="space-y-3">
                       <p class="text-xs font-medium text-gray-700">
@@ -708,7 +708,7 @@
                             </div>
                           </label>
                         <p v-if="!availableSessions.length" class="text-sm text-gray-500">
-                          Choisis ci-dessous un créneau disponible dans l’agenda du moniteur.
+                          {{ stage.onDemandAvailable ? 'Choisis ci-dessous un créneau disponible dans l’agenda du moniteur.' : 'Aucun départ n’est programmé pour le moment.' }}
                         </p>
                       </div>
                       </div>
@@ -750,12 +750,13 @@
                     </template>
                     <template v-else>
                       <p class="text-sm text-gray-500">
-                        Choisis ci-dessous un créneau disponible dans l’agenda du moniteur.
+                        {{ stage.onDemandAvailable ? 'Choisis ci-dessous un créneau disponible dans l’agenda du moniteur.' : 'Aucun départ n’est programmé pour le moment.' }}
                       </p>
                     </template>
                   </div>
-                  <p v-if="stage.offreType === 'FORFAIT'" class="mt-4 text-sm text-gray-700">{{ stage.nombreSeances }} séances sur {{ stage.periodeJours }} jours à partir de la première séance. L’inscription couvre le forfait complet ; les séances suivantes sont organisées avec le moniteur sur WhatsApp.</p>
-                  <OnDemandBooking v-if="stage" :outing="stage" @booked="refreshOuting()" />
+                  <p v-if="stage.offreType === 'FORFAIT' && !isFixedBundle(stage)" class="mt-4 text-sm text-gray-700">{{ formatBundleSummary(stage) }}. L’inscription couvre le forfait complet ; les séances suivantes sont organisées avec le moniteur sur WhatsApp.</p>
+                  <BundleBooking v-if="isFixedBundle(stage)" :outing="stage" @booked="refreshOuting()" />
+                  <OnDemandBooking v-if="stage?.onDemandAvailable" :outing="stage" @booked="refreshOuting()" />
                   <p class="mt-6 text-[11px] leading-relaxed text-gray-500">
                     Cette sortie est proposée, organisée et encadrée par {{ guideFullName || guideRoleWithArticle }} (DE Escalade), titulaire du diplôme d'État.
                     <br/>
@@ -1089,6 +1090,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatBundleQuantity, formatBundleSummary, isFixedBundle } from '~~/shared/utils/outing-bundle'
 import {
   buildDefaultGuideStageTerms,
   replaceGuideStageTermsVariables,

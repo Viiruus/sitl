@@ -27,7 +27,7 @@ export default defineEventHandler(async (event) => {
   const aventure = await db.aventure.findFirst({
     where: { slug, guideId: Number(session.user.id) },
     include: {
-      sessions: { where: { statut: { in: ['OUVERT', 'COMPLET'] } }, select: { id: true, dateDebut: true, dateFin: true } },
+      sessions: { where: { inscriptionForfait: false, statut: { in: ['OUVERT', 'COMPLET'] } }, select: { id: true, dateDebut: true, dateFin: true } },
       images: {
         orderBy: [{ position: 'asc' }, { id: 'asc' }],
       },
@@ -56,7 +56,11 @@ export default defineEventHandler(async (event) => {
       id: aventure.id,
       titre: aventure.titre,
       offreType: aventure.offreType,
+      onDemandEnabled: aventure.onDemandEnabled,
       nombreSeances: aventure.nombreSeances,
+      formatSeance: aventure.formatSeance,
+      forfaitDebut: aventure.forfaitDebut,
+      forfaitFin: aventure.forfaitFin,
       periodeJours: aventure.periodeJours,
       onDemandFrom: aventure.onDemandFrom,
       onDemandUntil: aventure.onDemandUntil,

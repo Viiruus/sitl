@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isFixedBundle, formatBundlePeriod } from '~~/shared/utils/outing-bundle'
 import { resolveStoredImageSrc } from '~/composables/useStoredImageVariants'
 import { formatDurationDays, formatSessionRangeLabel } from '~~/shared/utils/aventure-schedule'
 import { addLocalDays } from '~~/shared/utils/outing-availability'
@@ -237,7 +238,7 @@ const filteredAventures = computed(() => {
 
   if (hasDateRangeFilter.value) {
     adventures = adventures.filter((aventure: any) =>
-      getUpcomingSessions(aventure).some(sessionOverlapsSelectedDateRange) || availableIds.value.has(aventure.id),
+      getUpcomingSessions(aventure).some(sessionOverlapsSelectedDateRange) || availableIds.value.has(aventure.id) || (isFixedBundle(aventure) && sessionOverlapsSelectedDateRange({ dateDebut: aventure.forfaitDebut, dateFin: aventure.forfaitFin })),
     )
   }
 
@@ -293,7 +294,7 @@ const mapStages = computed(() =>
       locationLabel: stage.lieuLabel,
       durationLabel: formatDurationDays(stage.jours),
       hasScheduledDeparture: Boolean(getDisplaySession(stage)),
-      sessionLabel: getDisplaySession(stage) ? formatSessionRange(getDisplaySession(stage)) : 'À la demande · choisis ta date',
+      sessionLabel: isFixedBundle(stage) ? formatBundlePeriod(stage) : getDisplaySession(stage) ? formatSessionRange(getDisplaySession(stage)) : 'À la demande · choisis ta date',
       priceLabel: formatMapPrice(stage.prixParPersonne),
       coverImageUrl: coverImageForStage(stage),
       guideName: stage.guideName,
@@ -660,8 +661,9 @@ onMounted(async () => {
 
         <div id="stage-results" v-else class="scroll-mt-28 space-y-14 sm:space-y-16">
           <section v-for="group in [
-            { kind: 'departure', title: 'Les prochains départs', items: filteredAventures.filter(a => a.nextDate) },
-            { kind: 'on-demand', title: 'À la demande · choisis ta date', items: filteredAventures.filter(a => !a.nextDate) },
+            { kind: 'departure', title: 'Les prochains départs', items: filteredAventures.filter(a => !isFixedBundle(a) && a.nextDate) },
+            { kind: 'on-demand', title: 'À la demande · choisis ta date', items: filteredAventures.filter(a => !isFixedBundle(a) && !a.nextDate) },
+            { kind: 'bundle', title: 'Les forfaits', items: filteredAventures.filter(a => isFixedBundle(a)) },
           ].filter(group => group.items.length)" :key="group.title">
             <header class="mb-5 flex items-center gap-3 border-b border-white/10 pb-4">
               <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondaryBrand-300/10 text-secondaryBrand-300" aria-hidden="true">

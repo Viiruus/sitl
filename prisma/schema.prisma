@@ -350,8 +350,12 @@ model Aventure {
   titre      String
   sousTitre  String?
   offreType String @default("SORTIE")
+  formatSeance String?
+  forfaitDebut String?
+  forfaitFin String?
   nombreSeances Int?
   periodeJours Int?
+  onDemandEnabled Boolean @default(true)
   onDemandFrom String?
   onDemandUntil String?
   discipline AventureDiscipline
@@ -538,6 +542,8 @@ model AventureSession {
 
   prixSpecifique Int?
   creeALaDemande Boolean @default(false)
+  // An enrollment group for a fixed-period bundle; never a scheduled outing.
+  inscriptionForfait Boolean @default(false)
   googleEventId String?
   googleCalendarId String?
   premiereSeanceFin DateTime?

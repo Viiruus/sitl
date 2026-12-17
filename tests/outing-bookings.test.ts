@@ -16,6 +16,7 @@ let currentUser: any
 let oauthTokens: any
 let requests: { path: string; method: string; body: any }[]
 let externalBusy: any[] = [], eventFails = false, googleFails = false
+let calendarEvents: Map<string, Map<string, any>>
 let day: string, start: string, end: string
 const settings = { ...defaultAvailability, minNoticeHours: 24, horizonDays: 180, windows: Array.from({ length: 7 }, (_, i) => ({ weekday: i + 1, start: '08:00', end: '18:00' })) }
 const event = (payload: any = {}, slug = 'falaise', params: any = {}) => ({ payload, context: { params: { slug, ...params } }, query: {} })
@@ -68,6 +69,7 @@ before(async () => {
 beforeEach(async () => {
   await db.booking.deleteMany(); await db.aventureSession.deleteMany(); await db.aventure.deleteMany(); await db.guideCalendarConnection.deleteMany()
   requests = []; externalBusy = []; eventFails = false; googleFails = false
+  calendarEvents = new Map()
   oauthTokens = { access_token: 'oauth-access', refresh_token: 'oauth-refresh', scope: calendar.calendarScopes.join(' '), expires_in: 3600 }
   day = addLocalDays(new Date().toISOString().slice(0, 10), 10)
   start = zonedDateTime(day, '08:00', 'Europe/Paris')!.toISOString()
@@ -85,9 +87,17 @@ beforeEach(async () => {
     requests.push({ path, method, body })
     assert.ok(path.startsWith('https://www.googleapis.com/calendar/v3/'), 'aucun appel hors Google simulé')
     if (googleFails || (eventFails && method === 'POST' && path.includes('/events'))) return new Response('{}', { status: 503 })
-    if (path.endsWith('/freeBusy')) return Response.json({ calendars: Object.fromEntries(body.items.map((item: any) => [item.id, { busy: externalBusy }])) })
-    if (path.includes('/events') && method === 'GET') return Response.json({ items: [] })
-    if (method === 'DELETE') return new Response(null, { status: 204 })
+    if (path.endsWith('/freeBusy')) return Response.json({ calendars: Object.fromEntries(body.items.map((item: any) => [item.id, { busy: [...externalBusy, ...[...(calendarEvents.get(item.id)?.values() || [])].filter(event => event.transparency !== 'transparent' && event.status !== 'cancelled').map(event => ({ start: event.start.dateTime, end: event.end.dateTime }))] }])) })
+    const eventPath = /\/calendars\/([^/]+)\/events(?:\/([^?]+))?/.exec(path)
+    if (eventPath) {
+      const id = decodeURIComponent(eventPath[1]!)
+      const events = calendarEvents.get(id) || new Map()
+      calendarEvents.set(id, events)
+      if (method === 'GET') return Response.json({ items: [...events.values(), ...externalBusy.map((busy, i) => ({ id: `personal-${i}`, start: { dateTime: busy.start }, end: { dateTime: busy.end } }))], timeZone: 'Europe/Paris' })
+      if (method === 'POST') events.set(body.id, body)
+      if (method === 'PATCH') events.set(eventPath[2]!, { ...events.get(eventPath[2]!), ...body, id: eventPath[2] })
+      if (method === 'DELETE') { events.delete(eventPath[2]!); return new Response(null, { status: 204 }) }
+    }
     return Response.json({ id: body?.id || 'mock-event' })
   }
 })
@@ -320,8 +330,12 @@ test('seuls les agendas cochés bloquent les disponibilités ; l’agenda de des
   const result = await onDemand(event({ start }))
   assert.ok(result.sessionId)
   assert.equal(requests.some(request => request.method === 'POST' && request.path.includes('/calendars/personal/events')), true)
-  // Le lendemain chevauche encore le départ de deux jours, même sans consulter son agenda Google.
+  // Le départ n'a pas encore son minimum d'inscrits : le lendemain reste disponible.
   const nextDay = addLocalDays(day, 1)
+  assert.equal((await calendar.availableOutingSlots({ guideId: 1, jours: 2 }, nextDay, nextDay)).length, 1)
+  currentUser.id = 3
+  await booking(event({ sessionId: result.sessionId }))
+  // Une fois confirmé, il bloque les dates même si son agenda de destination n'est pas coché.
   assert.deepEqual(await calendar.availableOutingSlots({ guideId: 1, jours: 2 }, nextDay, nextDay), [])
 })
 
@@ -329,6 +343,164 @@ test('sans agenda sélectionné, le calcul échoue sans consulter un agenda non 
   await db.guideCalendarConnection.update({ where: { guideId: 1 }, data: { busyCalendarIds: [] } })
   await assert.rejects(() => calendar.availableOutingSlots({ guideId: 1, jours: 1 }, day, day), status(503))
   assert.equal(requests.length, 0)
+})
+
+test('un départ ne bloque qu’au minimum d’inscrits ; annulation et suppression moniteur libèrent automatiquement les dates', async () => {
+  await db.aventure.update({ where: { id: 1 }, data: { placesMax: 4 } })
+  const first = await onDemand(event({ start }))
+  const query = { ...event(), query: { from: day, to: day } }
+  const departure = await db.aventureSession.findUniqueOrThrow({ where: { id: first.sessionId } })
+  assert.equal(calendarEvents.get('primary')!.get(departure.googleEventId).transparency, 'opaque')
+  assert.equal((await availability(query)).slots.length, 1)
+  assert.ok(requests.some(request => request.method === 'GET' && request.path.includes('/events?')))
+  currentUser.id = 3
+  const second = await booking(event({ sessionId: first.sessionId }))
+  assert.deepEqual((await availability(query)).slots, [])
+  // Le seuil dépend du minimum de la sortie, sans attendre qu'elle soit complète.
+  await db.aventure.update({ where: { id: 1 }, data: { placesMin: 3 } })
+  assert.equal((await availability(query)).slots.length, 1)
+  await db.aventure.update({ where: { id: 1 }, data: { placesMin: 2 } })
+  assert.deepEqual((await availability(query)).slots, [])
+  await cancel(event({}, 'falaise', { id: String(second.booking.id) }))
+  assert.equal((await availability(query)).slots.length, 1)
+  currentUser.id = 4
+  await booking(event({ sessionId: first.sessionId }))
+  assert.deepEqual((await availability(query)).slots, [])
+  currentUser = { id: 1, role: 'GUIDE' }
+  await guideRemoveBooking(event({}, 'falaise', { bookingId: String(first.booking.id) }))
+  assert.equal((await availability(query)).slots.length, 1)
+  assert.ok(calendarEvents.get('primary')!.has(departure.googleEventId), 'aucune suppression de l’événement Google n’est nécessaire')
+})
+
+test('un rendez-vous personnel superposé à un départ non confirmé reste bloquant', async () => {
+  await onDemand(event({ start }))
+  const alternative = await db.aventure.create({ data: { slug: 'trad', titre: 'Trad', guideId: 1, discipline: 'TRAD', lieuLabel: 'Presles', jours: 1, placesMin: 1, placesMax: 4, prixParPersonne: 150, estPublie: true } })
+  const query = { ...event({}, 'trad'), query: { from: day, to: day } }
+  externalBusy = [{ start, end }]
+  assert.deepEqual((await availability(query)).slots, [])
+  currentUser.id = 3
+  await assert.rejects(() => onDemand(event({ start }, 'trad')), status(409))
+  assert.equal(await db.aventureSession.count({ where: { aventureId: alternative.id } }), 0)
+  externalBusy = []
+  assert.equal((await availability(query)).slots.length, 1)
+  const booked = await onDemand(event({ start }, 'trad'))
+  assert.notEqual(booked.sessionId, (await db.aventureSession.findFirst({ where: { aventureId: 1 } })).id)
+  assert.deepEqual((await availability(query)).slots, [], 'la sortie avec un minimum de un inscrit est immédiatement confirmée')
+})
+
+test('un départ annulé ou brouillon ne bloque pas, même avec des inscrits ; un départ complet confirmé bloque', async () => {
+  const data = { aventureId: 1, dateDebut: start, dateFin: end, placesTotales: 2, placesReservees: 2 }
+  await db.aventureSession.createMany({ data: [{ ...data, statut: 'ANNULE' }, { ...data, statut: 'BROUILLON' }] })
+  assert.equal((await calendar.availableOutingSlots({ guideId: 1, jours: 1 }, day, day)).length, 1)
+  await db.aventureSession.create({ data: { ...data, statut: 'COMPLET' } })
+  assert.deepEqual(await calendar.availableOutingSlots({ guideId: 1, jours: 1 }, day, day), [])
+})
+
+test('les alias primary et l’adresse du calendrier désignent le même événement non confirmé', async () => {
+  const transport = globalThis.fetch
+  const accountId = 'guide-calendar@example.test'
+  globalThis.fetch = async (url, input) => {
+    if (String(url).endsWith('/calendarList/primary')) return Response.json({ id: accountId })
+    return transport(url, input)
+  }
+  for (const [stored, selected] of [['primary', accountId], [accountId, 'primary']]) {
+    await db.aventureSession.deleteMany()
+    calendarEvents.clear()
+    await db.aventureSession.create({ data: { aventureId: 1, dateDebut: start, dateFin: end, placesTotales: 2, placesReservees: 1, googleCalendarId: stored, googleEventId: 'pending-event' } })
+    const pending = { id: 'pending-event', transparency: 'opaque', start: { dateTime: start }, end: { dateTime: end } }
+    calendarEvents.set(selected!, new Map([['pending-event', pending]]))
+    await db.guideCalendarConnection.update({ where: { guideId: 1 }, data: { busyCalendarIds: [selected!] } })
+    assert.equal((await calendar.availableOutingSlots({ guideId: 1, jours: 1 }, day, day)).length, 1)
+    externalBusy = [{ start, end }]
+    assert.deepEqual(await calendar.availableOutingSlots({ guideId: 1, jours: 1 }, day, day), [])
+    externalBusy = []
+  }
+})
+
+test('la lecture des événements ignore seulement le départ attendu et suit les pages, les journées entières et le fuseau local', async () => {
+  const first = await onDemand(event({ start }))
+  const departure = await db.aventureSession.findUniqueOrThrow({ where: { id: first.sessionId } })
+  const transport = globalThis.fetch
+  let blocking: any = { id: 'holiday', start: { date: day }, end: { date: addLocalDays(day, 1) } }
+  let pages = 0
+  globalThis.fetch = async (url, input) => {
+    const parsed = new URL(String(url))
+    if (!parsed.pathname.endsWith('/events') || input?.method !== 'GET') return transport(url, input)
+    pages++
+    assert.equal(parsed.searchParams.get('singleEvents'), 'true')
+    if (parsed.searchParams.get('pageToken')) return Response.json({ items: blocking ? [blocking] : [], timeZone: 'Europe/Paris' })
+    return Response.json({ items: [
+      { id: departure.googleEventId }, // Seul cet identifiant correspond au départ non confirmé.
+      { id: 'transparent', transparency: 'transparent' },
+      { id: 'cancelled', status: 'cancelled' },
+      { id: 'declined', attendees: [{ self: true, responseStatus: 'declined' }] },
+    ], nextPageToken: 'next-page', timeZone: 'Europe/Paris' })
+  }
+  assert.deepEqual(await calendar.availableOutingSlots({ guideId: 1, jours: 1 }, day, day), [])
+  assert.equal(pages, 2)
+  blocking = { id: 'appointment', start: { dateTime: `${day}T08:30:00`, timeZone: 'Europe/Paris' }, end: { dateTime: `${day}T09:00:00`, timeZone: 'Europe/Paris' } }
+  assert.deepEqual(await calendar.availableOutingSlots({ guideId: 1, jours: 1 }, day, day), [])
+  blocking = null
+  assert.equal((await calendar.availableOutingSlots({ guideId: 1, jours: 1 }, day, day)).length, 1)
+})
+
+test('une lecture Google incomplète ou refusée ne laisse jamais un créneau disponible par défaut', async () => {
+  await onDemand(event({ start }))
+  const transport = globalThis.fetch
+  let response: any
+  let refused = false
+  globalThis.fetch = async (url, input) => String(url).includes('/events?') && input?.method === 'GET'
+    ? Response.json(response, { status: refused ? 403 : 200 }) : transport(url, input)
+  for (response of [
+    {}, { items: [], accessRole: 'freeBusyReader' },
+    { items: [{ id: 'unknown', start: { dateTime: start } }] },
+    { items: [], nextPageToken: 'repeated-page' },
+  ]) await assert.rejects(() => calendar.availableOutingSlots({ guideId: 1, jours: 1 }, day, day), status(503))
+  refused = true; response = { error: { code: 403 } }
+  await assert.rejects(() => calendar.availableOutingSlots({ guideId: 1, jours: 1 }, day, day), status(503))
+  assert.equal(await db.booking.count(), 1)
+})
+
+test('deux départs concurrents peuvent attendre des inscrits mais un seul peut être confirmé sur le même créneau', async () => {
+  const first = await onDemand(event({ start }))
+  const alternative = await db.aventure.create({ data: { slug: 'trad', titre: 'Trad', guideId: 1, discipline: 'TRAD', lieuLabel: 'Presles', jours: 1, placesMin: 2, placesMax: 4, prixParPersonne: 150, estPublie: true } })
+  currentUser.id = 3
+  const second = await onDemand(event({ start }, 'trad'))
+  assert.notEqual(first.sessionId, second.sessionId)
+  const results = await Promise.allSettled([
+    booking({ ...event({ sessionId: first.sessionId }), authUser: { id: 3, role: 'CLIMBER', onboarded: true } }),
+    booking({ ...event({ sessionId: second.sessionId }), authUser: { id: 4, role: 'CLIMBER', onboarded: true } }),
+  ])
+  assert.equal(results.filter(result => result.status === 'fulfilled').length, 1)
+  assert.equal((results.find(result => result.status === 'rejected') as PromiseRejectedResult).reason.statusCode, 409)
+  const departures = await db.aventureSession.findMany({ where: { aventureId: { in: [1, alternative.id] } } })
+  assert.equal(departures.filter((departure: any) => departure.placesReservees >= 2).length, 1)
+  assert.equal(await db.booking.count(), 3)
+  assert.deepEqual(await calendar.availableOutingSlots({ guideId: 1, jours: 1 }, day, day), [])
+})
+
+test('deux nouvelles réservations simultanées ne peuvent pas confirmer deux sorties superposées', async () => {
+  await db.aventure.update({ where: { id: 1 }, data: { placesMin: 1 } })
+  await db.aventure.create({ data: { slug: 'trad', titre: 'Trad', guideId: 1, discipline: 'TRAD', lieuLabel: 'Presles', jours: 1, placesMin: 1, placesMax: 4, prixParPersonne: 150, estPublie: true } })
+  const transport = globalThis.fetch
+  let inserted = 0
+  let release!: () => void
+  const simultaneous = new Promise<void>(resolve => { release = resolve })
+  globalThis.fetch = async (url, input) => {
+    if (String(url).includes('/events') && input?.method === 'POST') {
+      if (++inserted === 2) release()
+      await simultaneous
+    }
+    return transport(url, input)
+  }
+  const results = await Promise.allSettled(['falaise', 'trad'].map((slug, index) => onDemand({
+    ...event({ start }, slug), authUser: { id: index + 2, role: 'CLIMBER', onboarded: true },
+  })))
+  assert.equal(results.filter(result => result.status === 'fulfilled').length, 1)
+  assert.equal((results.find(result => result.status === 'rejected') as PromiseRejectedResult).reason.statusCode, 409)
+  assert.equal(await db.aventureSession.count(), 1)
+  assert.equal(await db.booking.count(), 1)
+  assert.equal(calendarEvents.get('primary')!.size, 1, 'l’événement du départ refusé a été supprimé')
 })
 
 test('échec de création Google : transaction annulée et tentative de nettoyage', async () => {
@@ -342,10 +514,13 @@ test('forfait : prix global, période définie, seule la première séance bloqu
   await db.aventure.update({ where: { id: 1 }, data: { offreType: 'FORFAIT', nombreSeances: 5, periodeJours: 90, prixParPersonne: 600 } })
   const result = await onDemand(event({ start }))
   assert.equal(result.booking.montant, 600)
+  currentUser.id = 3
+  await booking(event({ sessionId: result.sessionId }))
   const departure = await db.aventureSession.findUnique({ where: { id: result.sessionId } })
   assert.equal(departure.premiereSeanceFin.toISOString(), end)
   assert.equal(+departure.dateFin - +departure.dateDebut, 89 * 86400000)
   assert.equal(requests.find(request => request.path.includes('/events') && request.method === 'POST')!.body.end.dateTime, end)
+  assert.deepEqual(await calendar.availableOutingSlots({ guideId: 1, jours: 1 }, day, day), [])
   assert.equal((await calendar.availableOutingSlots({ guideId: 1, jours: 1 }, addLocalDays(day, 1), addLocalDays(day, 1))).length, 1)
 })
 
@@ -530,8 +705,8 @@ test('la configuration moniteur ne révèle aucun token et exige un compte monit
   assert.notEqual((await db.guideCalendarConnection.findUnique({ where: { guideId: 1 } })).refreshToken, 'private-refresh')
 })
 
-test('les anciens départs SQLite et les journées de forfait bloquent exactement leur séance', async () => {
-  await db.$executeRawUnsafe(`INSERT INTO AventureSession (aventureId,dateDebut,dateFin,statut,placesTotales,placesReservees,createdAt,updatedAt) VALUES (1,?,?, 'OUVERT',2,0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`, start, end)
+test('les anciens départs SQLite confirmés bloquent exactement leur séance', async () => {
+  await db.$executeRawUnsafe(`INSERT INTO AventureSession (aventureId,dateDebut,dateFin,statut,placesTotales,placesReservees,createdAt,updatedAt) VALUES (1,?,?, 'OUVERT',2,2,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`, start, end)
   assert.equal((await calendar.availableOutingSlots({ guideId: 1, jours: 1 }, day, day)).length, 0)
   await assert.rejects(() => saveDeparture(1, 'falaise', day, 'AM'), status(409))
 })
@@ -838,4 +1013,259 @@ test('si la saison change pendant la réservation, le départ est refusé et l�
   await assert.rejects(() => onDemand(event({ start })), status(409))
   assert.equal(await db.aventureSession.count(), 0); assert.equal(await db.booking.count(), 0)
   assert.equal(requests.some(request => request.method === 'DELETE' && request.path.includes('/events/')), true)
+})
+
+
+test('le choix à la demande est conservé après création, relecture et modification du brouillon', async () => {
+  currentUser = { id: 1, role: 'GUIDE', onboarded: true }
+  const create = (await import('../server/api/guides/aventures.post')).default as any
+  const edit = (await import('../server/api/guides/aventures/[slug].put')).default as any
+  const read = (await import('../server/api/guides/aventures/[slug].get')).default as any
+  const list = (await import('../server/api/guides/aventures.get')).default as any
+  const payload = { titre: 'Sortie avec départs', slug: 'scheduled-only', discipline: 'FALAISE', lieuLabel: 'Presles', prixParPersonne: 100, jours: 1, placesMin: 2, placesMax: 4 }
+  assert.equal((await db.aventure.findUnique({ where: { id: 1 } })).onDemandEnabled, true)
+  await create(event({ ...payload, onDemandEnabled: false }))
+  assert.equal((await read(event({}, payload.slug))).aventure.onDemandEnabled, false)
+  await edit(event({ ...payload, titre: 'Autre titre' }, payload.slug))
+  assert.equal((await read(event({}, payload.slug))).aventure.onDemandEnabled, false)
+  assert.equal((await list(event())).aventures.find((outing: any) => outing.slug === payload.slug).onDemandEnabled, false)
+  await edit(event({ ...payload, onDemandEnabled: true }, payload.slug))
+  assert.equal((await read(event({}, payload.slug))).aventure.onDemandEnabled, true)
+  await edit(event({ ...payload, offreType: 'FORFAIT', nombreSeances: 5, periodeJours: 90, onDemandEnabled: false }, payload.slug))
+  assert.equal((await read(event({}, payload.slug))).aventure.onDemandEnabled, true, 'le forfait conserve son fonctionnement à la demande')
+})
+
+test('sans réservation à la demande : masquée sans départ, visible et réservable avec un départ programmé', async () => {
+  await db.aventure.update({ where: { id: 1 }, data: { onDemandEnabled: false } })
+  const detail = (await import('../server/api/aventures/[slug].get')).default as any
+  assert.equal((await guideProfile(event({}, '1'))).aventures[0].onDemandAvailable, false)
+  assert.equal((await detail(event())).aventure.onDemandAvailable, false)
+  for (const query of [{}, { mode: 'home', limit: '12' }]) {
+    assert.deepEqual((await catalog({ ...event(), query })).aventures, [])
+  }
+  const departure = await db.aventureSession.create({ data: { aventureId: 1, dateDebut: start, dateFin: end, placesTotales: 2, statut: 'OUVERT' } })
+  for (const query of [{}, { mode: 'home', limit: '12' }]) {
+    const result = await catalog({ ...event(), query })
+    assert.equal(result.aventures[0].slug, 'falaise')
+    assert.equal(result.aventures[0].onDemandAvailable, false)
+    assert.equal(new Date(result.aventures[0].sessions[0].dateDebut).toISOString(), start)
+  }
+  const profile = await guideProfile(event({}, '1'))
+  assert.equal(profile.aventures[0].sessions[0].id, departure.id)
+  assert.equal(profile.aventures[0].onDemandAvailable, false)
+  assert.equal((await booking(event({ sessionId: departure.id }))).booking.sessionId, departure.id)
+})
+
+test('désactiver la demande bloque le calendrier, la recherche et les réservations directes sans appel Google', async () => {
+  const opened = await onDemand(event({ start }))
+  await db.aventure.update({ where: { id: 1 }, data: { onDemandEnabled: false } })
+  requests = []
+  const search = (await import('../server/api/aventures/availability-search.post')).default as any
+  assert.deepEqual((await availability({ ...event(), query: { from: day, to: day } })).slots, [])
+  assert.deepEqual((await search(event({ ids: [1], from: day, to: day }))).availableIds, [])
+  const outing = await db.aventure.findUnique({ where: { id: 1 } })
+  assert.deepEqual(await calendar.availableOutingSlots(outing, day, day), [])
+  currentUser = { id: 3, role: 'CLIMBER', onboarded: true }
+  await assert.rejects(() => onDemand(event({ start })), status(409))
+  await assert.rejects(() => onDemand(event({ start: zonedDateTime(addLocalDays(day, 1), '08:00', 'Europe/Paris')!.toISOString() })), status(409))
+  assert.equal(requests.length, 0)
+  assert.equal(await db.aventureSession.count(), 1)
+  assert.equal(await db.booking.count(), 1)
+  assert.equal((await booking(event({ sessionId: opened.sessionId }))).booking.sessionId, opened.sessionId, 'le départ déjà ouvert reste accessible par la réservation classique')
+})
+
+test('la publication sans demande exige un départ futur même si Google Agenda est connecté', async () => {
+  currentUser = { id: 1, role: 'GUIDE', onboarded: true }
+  const publicationFields = { sousTitre: 'Une belle sortie', niveauMinimum: '5a', descriptionCourte: 'Description', coverImageUrl: 'https://example.test/cover.jpg', equipementRequis: ['Chaussons'], inclus: 'Encadrement', nonInclus: 'Repas' }
+  await db.aventure.update({ where: { id: 1 }, data: { estPublie: false, onDemandEnabled: false, ...publicationFields } })
+  const publish = (await import('../server/api/guides/aventures/[slug]/status.put')).default as any
+  const edit = (await import('../server/api/guides/aventures/[slug].put')).default as any
+  const missingDeparture = (error: any) => error.statusCode === 422 && error.message.includes('départ futur')
+  await assert.rejects(() => publish(event({ estPublie: true })), missingDeparture)
+  const payload = { ...publicationFields, titre: 'Sortie falaise', discipline: 'FALAISE', lieuLabel: 'Presles', prixParPersonne: 100, jours: 1, placesMin: 2, placesMax: 2, estPublie: true, onDemandEnabled: false }
+  await assert.rejects(() => edit(event(payload)), missingDeparture)
+  await db.aventureSession.createMany({ data: [
+    { aventureId: 1, dateDebut: start, dateFin: end, placesTotales: 2, statut: 'BROUILLON' },
+    { aventureId: 1, dateDebut: start, dateFin: end, placesTotales: 2, statut: 'ANNULE' },
+  ] })
+  await assert.rejects(() => publish(event({ estPublie: true })), status(422))
+  await db.guideCalendarConnection.deleteMany()
+  await db.aventureSession.create({ data: { aventureId: 1, dateDebut: start, dateFin: end, placesTotales: 2, statut: 'OUVERT' } })
+  await edit(event(payload))
+  await publish(event({ estPublie: true }))
+  assert.equal((await db.aventure.findUnique({ where: { id: 1 } })).estPublie, true)
+})
+
+test('désactiver la demande pendant la création du départ refuse la réservation et nettoie l’événement Google', async () => {
+  const original = globalThis.fetch
+  globalThis.fetch = async (url, input) => {
+    const response = await original(url, input)
+    if (input?.method === 'POST' && String(url).includes('/events?')) await db.aventure.update({ where: { id: 1 }, data: { onDemandEnabled: false } })
+    return response
+  }
+  await assert.rejects(() => onDemand(event({ start })), status(409))
+  assert.equal(await db.aventureSession.count(), 0)
+  assert.equal(await db.booking.count(), 0)
+  assert.equal(requests.some(request => request.method === 'DELETE' && request.path.includes('/events/')), true)
+})
+
+test('forfaits : les trois formats et les dates fixes sont enregistrés, relus et affichés sans agenda', async () => {
+  currentUser = { id: 1, role: 'GUIDE', onboarded: true }
+  await db.guideCalendarConnection.deleteMany()
+  const create = (await import('../server/api/guides/aventures.post')).default as any
+  const edit = (await import('../server/api/guides/aventures/[slug].put')).default as any
+  const read = (await import('../server/api/guides/aventures/[slug].get')).default as any
+  for (const [formatSeance, jours] of [['DEMI_JOURNEE', 0.5], ['JOURNEE', 1], ['WEEK_END', 2]] as const) {
+    const payload = { titre: 'Forfait escalade', slug: `bundle-${formatSeance.toLowerCase().replaceAll('_', '-')}`, discipline: 'FALAISE', lieuLabel: 'Presles', prixParPersonne: 500, jours, placesMin: 2, placesMax: 4, offreType: 'FORFAIT', nombreSeances: 4, formatSeance, forfaitDebut: day, forfaitFin: addLocalDays(day, 40) }
+    await create(event(payload))
+    const saved = (await read(event({}, payload.slug))).aventure
+    assert.equal(saved.formatSeance, formatSeance)
+    assert.equal(saved.forfaitDebut, day); assert.equal(saved.forfaitFin, payload.forfaitFin)
+    assert.equal(saved.jours, jours); assert.equal(saved.onDemandEnabled, false)
+    await edit(event({ ...payload, nombreSeances: 3 }, payload.slug))
+    assert.equal((await read(event({}, payload.slug))).aventure.nombreSeances, 3)
+    await db.aventure.update({ where: { slug: payload.slug }, data: { estPublie: true } })
+    for (const query of [{}, { mode: 'home', limit: '12' }]) {
+      const outing = (await catalog({ ...event(), query })).aventures.find((outing: any) => outing.slug === payload.slug)
+      assert.equal(outing.bundleRegistrationAvailable, true)
+      assert.equal(outing.onDemandAvailable, false)
+      assert.deepEqual(outing.sessions, [])
+    }
+  }
+  assert.equal((await guideProfile(event({}, '1'))).aventures.filter((outing: any) => outing.bundleRegistrationAvailable).length, 3)
+  assert.equal(requests.length, 0)
+})
+
+test('forfait : refus des périodes incomplètes, inversées, trop courtes ou sans assez de week-ends', async () => {
+  currentUser = { id: 1, role: 'GUIDE', onboarded: true }
+  const create = (await import('../server/api/guides/aventures.post')).default as any
+  const payload = { titre: 'Forfait escalade', slug: 'fixed-bundle', discipline: 'FALAISE', lieuLabel: 'Presles', prixParPersonne: 500, jours: 1, placesMin: 2, placesMax: 4, offreType: 'FORFAIT', nombreSeances: 4, formatSeance: 'JOURNEE', forfaitDebut: day, forfaitFin: addLocalDays(day, 30) }
+  for (const invalid of [
+    { forfaitFin: null }, { forfaitFin: addLocalDays(day, -1) }, { forfaitFin: day },
+    { jours: 2 }, { nombreSeances: 1 }, { forfaitDebut: '2027-02-30' },
+    { formatSeance: 'WEEK_END', jours: 2, forfaitFin: addLocalDays(day, 7) },
+  ]) await assert.rejects(() => create(event({ ...payload, ...invalid })))
+  assert.equal(await db.aventure.count({ where: { slug: payload.slug } }), 0)
+})
+
+test('inscription au forfait complet sans premier créneau ni connexion ou appel Google', async () => {
+  await db.guideCalendarConnection.deleteMany()
+  await db.aventure.update({ where: { id: 1 }, data: { offreType: 'FORFAIT', formatSeance: 'JOURNEE', nombreSeances: 5, jours: 1, forfaitDebut: day, forfaitFin: addLocalDays(day, 30), onDemandEnabled: false, prixParPersonne: 500 } })
+  const register = (await import('../server/api/aventures/[slug]/book-bundle.post')).default as any
+  const detail = (await import('../server/api/aventures/[slug].get')).default as any
+  const result = await register(event({ participants: 1 }))
+  assert.equal(result.booking.montant, 500)
+  const enrollment = await db.aventureSession.findUnique({ where: { id: result.booking.sessionId } })
+  assert.equal(enrollment.inscriptionForfait, true)
+  assert.equal(enrollment.googleEventId, null); assert.equal(enrollment.premiereSeanceFin, null)
+  assert.equal(enrollment.creeALaDemande, false)
+  const publicOuting = (await detail(event())).aventure
+  assert.equal(publicOuting.bundleUserIsBooked, true)
+  assert.equal(publicOuting.bundlePlacesReserved, 1)
+  assert.deepEqual(publicOuting.sessions, [])
+  assert.equal(publicOuting.nextSession, null)
+  const profileOuting = (await guideProfile(event({}, '1'))).aventures[0]
+  assert.equal(profileOuting.nextSession, null); assert.deepEqual(profileOuting.sessions, [])
+  assert.equal((await register(event({}))).already, true)
+  currentUser = { id: 3, role: 'CLIMBER', onboarded: true }
+  await register(event({}))
+  currentUser = { id: 4, role: 'CLIMBER', onboarded: true }
+  await assert.rejects(() => register(event({})), status(409))
+  assert.equal(await db.aventureSession.count(), 1)
+  assert.equal(await db.booking.count(), 2)
+  assert.equal((await detail(event())).aventure.estComplet, true)
+  await assert.rejects(() => onDemand(event({ start })), status(409))
+  assert.equal(requests.length, 0)
+})
+
+test('forfait en cours : inscription encore possible, puis refus après la date de fin', async () => {
+  await db.guideCalendarConnection.deleteMany()
+  const today = localDate(new Date(), 'Europe/Paris')
+  await db.aventure.update({ where: { id: 1 }, data: { offreType: 'FORFAIT', formatSeance: 'DEMI_JOURNEE', nombreSeances: 3, jours: 0.5, forfaitDebut: addLocalDays(today, -10), forfaitFin: addLocalDays(today, 30), onDemandEnabled: false } })
+  const register = (await import('../server/api/aventures/[slug]/book-bundle.post')).default as any
+  await register(event({}))
+  const enrollment = await db.aventureSession.findFirst({ where: { inscriptionForfait: true } })
+  assert.ok(+enrollment.dateDebut < Date.now())
+  assert.equal((await catalog(event())).aventures[0].bundleRegistrationAvailable, true)
+  await db.aventure.update({ where: { id: 1 }, data: { forfaitFin: addLocalDays(today, -1) } })
+  currentUser = { id: 3, role: 'CLIMBER', onboarded: true }
+  await assert.rejects(() => register(event({})), status(409))
+  assert.deepEqual((await catalog(event())).aventures, [])
+  assert.equal(requests.length, 0)
+})
+
+test('l’inscription au forfait ne bloque aucun créneau du moniteur ; l’annulation rend la place', async () => {
+  await db.aventure.update({ where: { id: 1 }, data: { offreType: 'FORFAIT', formatSeance: 'WEEK_END', nombreSeances: 2, jours: 2, forfaitDebut: day, forfaitFin: addLocalDays(day, 30), onDemandEnabled: false } })
+  const register = (await import('../server/api/aventures/[slug]/book-bundle.post')).default as any
+  const booked = await register(event({ participants: 2 }))
+  await db.aventure.create({ data: { id: 99, slug: 'regular-outing', titre: 'Sortie classique', guideId: 1, discipline: 'FALAISE', lieuLabel: 'Presles', jours: 1, placesMin: 1, placesMax: 4, prixParPersonne: 100, estPublie: true } })
+  const slots = await availability({ ...event({}, 'regular-outing'), query: { from: day, to: day } })
+  assert.equal(slots.slots.length, 1)
+  assert.equal(requests.some(request => request.method === 'POST' && request.path.includes('/events')), false)
+  await cancel({ ...event(), context: { params: { id: String(booked.booking.id) } } })
+  assert.equal((await db.aventureSession.findFirst({ where: { inscriptionForfait: true } })).placesReservees, 0)
+  currentUser = { id: 3, role: 'CLIMBER', onboarded: true }
+  assert.equal((await register(event({ participants: 2 }))).already, false)
+})
+
+test('publier un forfait à période fixe sans Google Agenda, sans départ ni première séance', async () => {
+  currentUser = { id: 1, role: 'GUIDE', onboarded: true }
+  await db.guideCalendarConnection.deleteMany()
+  const fields = { sousTitre: 'Forfait escalade', niveauMinimum: '5a', descriptionCourte: 'Description', coverImageUrl: 'https://example.test/cover.jpg', equipementRequis: ['Chaussons'], inclus: 'Encadrement', nonInclus: 'Repas' }
+  const offer = { offreType: 'FORFAIT', formatSeance: 'JOURNEE', nombreSeances: 4, forfaitDebut: day, forfaitFin: addLocalDays(day, 30), onDemandEnabled: false, periodeJours: null }
+  await db.aventure.update({ where: { id: 1 }, data: { ...fields, ...offer, estPublie: false } })
+  const publish = (await import('../server/api/guides/aventures/[slug]/status.put')).default as any
+  await publish(event({ estPublie: true }))
+  assert.equal((await db.aventure.findUnique({ where: { id: 1 } })).estPublie, true)
+  const edit = (await import('../server/api/guides/aventures/[slug].put')).default as any
+  await edit(event({ ...fields, ...offer, titre: 'Forfait édité', discipline: 'FALAISE', lieuLabel: 'Presles', prixParPersonne: 100, jours: 1, placesMin: 2, placesMax: 2 }))
+  assert.equal((await db.aventure.findUnique({ where: { id: 1 } })).titre, 'Forfait édité')
+  await assert.rejects(() => saveDeparture(1, 'falaise', day, 'AM'), status(422))
+  assert.equal(await db.aventureSession.count(), 0)
+  assert.equal(requests.length, 0)
+})
+
+test('inscription au forfait : authentification, rôle et nombre de participants sont contrôlés', async () => {
+  await db.aventure.update({ where: { id: 1 }, data: { offreType: 'FORFAIT', formatSeance: 'JOURNEE', nombreSeances: 2, forfaitDebut: day, forfaitFin: addLocalDays(day, 30) } })
+  const register = (await import('../server/api/aventures/[slug]/book-bundle.post')).default as any
+  currentUser = null
+  await assert.rejects(() => register(event({})), status(401))
+  currentUser = { id: 1, role: 'GUIDE', onboarded: true }
+  await assert.rejects(() => register(event({})), status(403))
+  currentUser = { id: 2, role: 'CLIMBER', onboarded: true }
+  for (const participants of [0, -1, 21, 1.5, '2']) await assert.rejects(() => register(event({ participants })))
+  await assert.rejects(() => register(event({}, 'inexistant')), status(404))
+  assert.equal(await db.aventureSession.count(), 0)
+  assert.equal(requests.length, 0)
+})
+
+test('inscriptions concurrentes au forfait : un seul groupe et aucune inscription en double', async () => {
+  await db.aventure.update({ where: { id: 1 }, data: { offreType: 'FORFAIT', formatSeance: 'JOURNEE', nombreSeances: 2, forfaitDebut: day, forfaitFin: addLocalDays(day, 30) } })
+  const register = (await import('../server/api/aventures/[slug]/book-bundle.post')).default as any
+  const results = await Promise.all([register(event({})), register(event({}))])
+  assert.equal(results.filter(result => result.already).length, 1)
+  assert.equal(await db.aventureSession.count(), 1)
+  assert.equal(await db.booking.count(), 1)
+  assert.equal(requests.length, 0)
+})
+
+test('la période d’un forfait ne change pas avec des inscrits ; après annulation, le groupe est remis à jour', async () => {
+  const fields = { sousTitre: 'Forfait escalade', niveauMinimum: '5a', descriptionCourte: 'Description', coverImageUrl: 'https://example.test/cover.jpg', equipementRequis: ['Chaussons'], inclus: 'Encadrement', nonInclus: 'Repas' }
+  const offer = { offreType: 'FORFAIT', formatSeance: 'JOURNEE', nombreSeances: 2, jours: 1, forfaitDebut: day, forfaitFin: addLocalDays(day, 30), periodeJours: null }
+  await db.aventure.update({ where: { id: 1 }, data: { ...offer, ...fields } })
+  const register = (await import('../server/api/aventures/[slug]/book-bundle.post')).default as any
+  const registered = await register(event({}))
+  const edit = (await import('../server/api/guides/aventures/[slug].put')).default as any
+  const changed = { ...fields, ...offer, forfaitDebut: addLocalDays(day, 5), forfaitFin: addLocalDays(day, 35), titre: 'Forfait escalade', discipline: 'FALAISE', lieuLabel: 'Presles', prixParPersonne: 100, placesMin: 2, placesMax: 2 }
+  currentUser = { id: 1, role: 'GUIDE', onboarded: true }
+  await assert.rejects(() => edit(event(changed)), status(409))
+  await guideRemoveBooking(event({}, 'falaise', { bookingId: String(registered.booking.id) }))
+  await edit(event(changed))
+  const group = await db.aventureSession.findUnique({ where: { id: registered.booking.sessionId } })
+  assert.equal(localDate(group.dateDebut, 'Europe/Paris'), changed.forfaitDebut)
+  assert.equal(localDate(group.dateFin, 'Europe/Paris'), changed.forfaitFin)
+  currentUser = { id: 3, role: 'CLIMBER', onboarded: true }
+  await register(event({}))
+  assert.equal(await db.aventureSession.count(), 1)
+  assert.equal(requests.length, 0)
 })

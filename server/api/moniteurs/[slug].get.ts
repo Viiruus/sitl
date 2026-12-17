@@ -1,3 +1,4 @@
+import { isFixedBundle, bundleRegistrationOpen, bundleReservedPlaces } from '~~/shared/utils/outing-bundle'
 import { prisma } from "../../utils/prisma"
 import { sanitizePublicImageUrl, sanitizePublicImageVariants } from "../../utils/public-image"
 import { extractGooglePlaceId, fetchGooglePlaceSummary } from "../../utils/google-place-details"
@@ -16,7 +17,7 @@ const findNextSession = (sessions: any[]) => {
   const thresholdMs = getPublicFutureSessionThreshold().getTime()
 
   const future = (sessions ?? [])
-    .filter((s: any) => s?.dateDebut)
+    .filter((s: any) => s?.dateDebut && !s.inscriptionForfait)
     .map((s: any) => ({ ...s, _ts: new Date(s.dateDebut).getTime() }))
     .filter((s: any) => !Number.isNaN(s._ts) && s._ts >= thresholdMs)
     .sort((a: any, b: any) => a._ts - b._ts)
@@ -47,17 +48,21 @@ const mapAventureForGuide = (a: any, onDemandAvailable: boolean) => {
     discipline: a.discipline,
     offreType: a.offreType,
     nombreSeances: a.nombreSeances,
+    formatSeance: a.formatSeance,
+    forfaitDebut: a.forfaitDebut,
+    forfaitFin: a.forfaitFin,
     periodeJours: a.periodeJours,
     placesMin: a.placesMin,
     placesMax: a.placesMax,
-    onDemandAvailable,
+    bundleRegistrationAvailable: bundleRegistrationOpen(a),
+    onDemandAvailable: !isFixedBundle(a) && a.onDemandEnabled !== false && onDemandAvailable,
     lieuLabel: a.lieuLabel,
     jours: a.jours,
     prixParPersonne: a.prixParPersonne,
     coverImageUrl,
     coverImageVariants,
-    estComplet: isStageSoldOut(a.sessions ?? [], a.placesMax),
-    sessions: (a.sessions ?? []).map((session: any) => ({
+    estComplet: isFixedBundle(a) ? bundleReservedPlaces(a.sessions) >= a.placesMax : isStageSoldOut(a.sessions ?? [], a.placesMax),
+    sessions: (a.sessions ?? []).filter((session: any) => !session.inscriptionForfait).map((session: any) => ({
       id: session.id,
       dateDebut: session.dateDebut,
       dateFin: session.dateFin,
@@ -123,7 +128,7 @@ export default defineEventHandler(async (event) => {
       where: { guideId: guide.id, estPublie: true },
       include: {
         sessions: {
-          where: { dateDebut: { gte: getPublicFutureSessionThreshold() }, statut: { in: ['OUVERT', 'COMPLET'] } },
+          where: { OR: [{ inscriptionForfait: false, dateDebut: { gte: getPublicFutureSessionThreshold() } }, { inscriptionForfait: true, dateFin: { gte: getPublicFutureSessionThreshold() } }], statut: { in: ['OUVERT', 'COMPLET'] } },
           orderBy: { dateDebut: 'asc' },
         },
       },
@@ -144,7 +149,7 @@ export default defineEventHandler(async (event) => {
     }),
   ])
 
-  const allSessions = aventures.flatMap((a) => a.sessions || [])
+  const allSessions = aventures.flatMap((a) => (a.sessions || []).filter(session => !session.inscriptionForfait))
   const onDemandAvailable = hasBookableWindows(guide.calendarConnection?.availability)
   const nextSessionDate = findNextSession(allSessions)?.dateDebut ?? null
   const firstAventureWithCover = aventures.find((a) => sanitizePublicImageUrl(a.coverImageUrl, { allowInline: true }))

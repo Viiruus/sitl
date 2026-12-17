@@ -1,3 +1,4 @@
+import { isFixedBundle, bundleEnrollmentDates } from '~~/shared/utils/outing-bundle'
 import { outingOfferFields, validateOutingOffer, assertOutingSchedule } from '../../../utils/outing-offer'
 import { z } from 'zod'
 import { prisma } from '../../../utils/prisma'
@@ -175,7 +176,6 @@ export default defineEventHandler(async (event) => {
   }
 
   const body = bodySchema.parse(await readBody(event))
-  validateOutingOffer(body)
   if ((body.latitude == null) !== (body.longitude == null)) {
     throw createError({
       statusCode: 422,
@@ -208,7 +208,11 @@ export default defineEventHandler(async (event) => {
       id: true,
       estPublie: true,
       offreType: true,
+      onDemandEnabled: true,
       jours: true,
+      formatSeance: true,
+      forfaitDebut: true,
+      forfaitFin: true,
       nombreSeances: true,
       periodeJours: true,
       sousTitre: true,
@@ -222,6 +226,7 @@ export default defineEventHandler(async (event) => {
         select: {
           id: true,
           placesReservees: true,
+          inscriptionForfait: true,
           dateDebut: true,
           statut: true,
         },
@@ -232,12 +237,18 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, statusMessage: 'Aventure introuvable' })
   }
 
+  const offer = { ...body, periodeJours: body.periodeJours === undefined ? existing.periodeJours : body.periodeJours, formatSeance: body.formatSeance === undefined ? existing.formatSeance : body.formatSeance, forfaitDebut: body.forfaitDebut === undefined ? existing.forfaitDebut : body.forfaitDebut, forfaitFin: body.forfaitFin === undefined ? existing.forfaitFin : body.forfaitFin }
+  validateOutingOffer(offer)
   const structureChanged = existing.offreType !== body.offreType || existing.jours !== body.jours ||
-    (body.offreType === 'FORFAIT' && (existing.nombreSeances !== body.nombreSeances || existing.periodeJours !== body.periodeJours))
-  if (structureChanged && existing.sessions.some(departure => departure.statut !== 'ANNULE' && +departure.dateDebut > Date.now())) {
-    throw createError({ statusCode: 409, statusMessage: 'Retire les départs futurs avant de modifier la durée ou le format de la sortie. Les départs avec des réservations doivent être conservés.' })
+    (body.offreType === 'FORFAIT' && (existing.nombreSeances !== body.nombreSeances || existing.periodeJours !== body.periodeJours ||
+      (body.formatSeance !== undefined && existing.formatSeance !== body.formatSeance) ||
+      (body.forfaitDebut !== undefined && existing.forfaitDebut !== body.forfaitDebut) ||
+      (body.forfaitFin !== undefined && existing.forfaitFin !== body.forfaitFin)))
+  if (structureChanged && existing.sessions.some(departure => departure.statut !== 'ANNULE' && (departure.inscriptionForfait ? departure.placesReservees > 0 : +departure.dateDebut > Date.now()))) {
+    throw createError({ statusCode: 409, statusMessage: 'Retire les départs futurs avant de modifier la durée, le format ou la période de la sortie. Les départs avec des réservations doivent être conservés.' })
   }
 
+  const onDemandEnabled = !isFixedBundle(offer) && (body.offreType === 'FORFAIT' || (body.onDemandEnabled ?? existing.onDemandEnabled))
   const nextPublishedState = body.estPublie ?? existing.estPublie
 
   assertPublishedAdventureFields({
@@ -251,7 +262,7 @@ export default defineEventHandler(async (event) => {
     nonInclus: body.nonInclus ?? existing.nonInclus,
   })
 
-  if (nextPublishedState) await assertOutingSchedule(db, Number(session.user.id), existing.sessions)
+  if (nextPublishedState) await assertOutingSchedule(db, Number(session.user.id), existing.sessions, onDemandEnabled, offer)
   const overloadedSession = existing.sessions.find((session) => (session.placesReservees ?? 0) > body.placesMax)
   if (overloadedSession) {
     throw createError({
@@ -265,6 +276,10 @@ export default defineEventHandler(async (event) => {
       where: { id: existing.id },
       data: {
         offreType: body.offreType,
+        onDemandEnabled,
+        formatSeance: body.offreType === 'FORFAIT' ? body.formatSeance : null,
+        forfaitDebut: body.offreType === 'FORFAIT' ? body.forfaitDebut : null,
+        forfaitFin: body.offreType === 'FORFAIT' ? body.forfaitFin : null,
         nombreSeances: body.offreType === 'FORFAIT' ? body.nombreSeances : null,
         periodeJours: body.offreType === 'FORFAIT' ? body.periodeJours : null,
         onDemandFrom: body.onDemandFrom,
@@ -315,6 +330,8 @@ export default defineEventHandler(async (event) => {
         placesTotales: body.placesMax,
       },
     })
+
+    if (isFixedBundle(offer)) await tx.aventureSession.updateMany({ where: { aventureId: existing.id, inscriptionForfait: true }, data: { ...bundleEnrollmentDates(offer), placesTotales: body.placesMax } })
 
     if (body.images) {
       await tx.aventureImage.deleteMany({ where: { aventureId: existing.id } })

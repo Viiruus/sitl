@@ -1,3 +1,4 @@
+import { isFixedBundle, bundleRegistrationOpen, bundleReservedPlaces } from '~~/shared/utils/outing-bundle'
 // server/api/aventures/[slug].get.ts
 import { prisma } from '../../utils/prisma'
 import { sanitizePublicImageUrl, sanitizePublicImageVariants } from '../../utils/public-image'
@@ -187,8 +188,13 @@ const mapListAventure = (a: any) => ({
   formule: a.formule,
   offreType: a.offreType,
   nombreSeances: a.nombreSeances,
+  formatSeance: a.formatSeance,
+  forfaitDebut: a.forfaitDebut,
+  forfaitFin: a.forfaitFin,
   periodeJours: a.periodeJours,
-  onDemandAvailable: Boolean(a.guide?.calendarConnection),
+  bundleRegistrationAvailable: bundleRegistrationOpen(a),
+  bundlePlacesReserved: bundleReservedPlaces(a.sessions),
+  onDemandAvailable: !isFixedBundle(a) && a.onDemandEnabled !== false && Boolean(a.guide?.calendarConnection),
   lieuLabel: a.lieuLabel,
   latitude: a.latitude,
   longitude: a.longitude,
@@ -200,7 +206,7 @@ const mapListAventure = (a: any) => ({
   guide: mapGuide(a),
   sessions: mapSessions(a.sessions ?? []),
   nextSession: mapNextSession(a.sessions ?? []),
-  estComplet: isStageSoldOut(a.sessions ?? [], a.placesMax),
+  estComplet: isFixedBundle(a) ? bundleReservedPlaces(a.sessions) >= a.placesMax : isStageSoldOut(a.sessions ?? [], a.placesMax),
 })
 
 const mapDetailAventure = (a: any, bookedSessionIds: Set<number>) => ({
@@ -252,6 +258,7 @@ const mapDetailAventure = (a: any, bookedSessionIds: Set<number>) => ({
 
   guide: mapGuide(a),
 
+    bundleUserIsBooked: (a.sessions || []).some((session: any) => session.inscriptionForfait && bookedSessionIds.has(session.id)),
     sessions: mapSessions(a.sessions ?? [], a.placesMax, bookedSessionIds),
 })
 
@@ -282,7 +289,7 @@ const mapSessions = (sessions: any[], placesMax?: number | null, bookedSessionId
 const mapNextSession = (sessions: any[]) => {
   const thresholdMs = getPublicFutureSessionThreshold().getTime()
   const future = (sessions ?? [])
-    .filter((s: any) => s?.dateDebut && ['OUVERT', 'COMPLET'].includes(s.statut))
+    .filter((s: any) => s?.dateDebut && !s.inscriptionForfait && ['OUVERT', 'COMPLET'].includes(s.statut))
     .map((s: any) => ({ ...s, _ts: new Date(s.dateDebut).getTime() }))
     .filter((s: any) => !Number.isNaN(s._ts) && s._ts >= thresholdMs)
     .sort((a: any, b: any) => a._ts - b._ts)

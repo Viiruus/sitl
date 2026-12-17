@@ -5,6 +5,7 @@ import {
   isManagedGuideImageUrl,
 } from '~~/shared/constants/guide-image-upload'
 import { formatDurationDays, isHalfDayStep } from '~~/shared/utils/aventure-schedule'
+import { bundleFormats, bundleFormat, formatBundleSummary, type BundleFormat } from '~~/shared/utils/outing-bundle'
 import { outingSeasonSchema } from '~~/shared/utils/outing-season'
 import BrigadeImagePicker from './BrigadeImagePicker.vue'
 import BrigadeImageShareDialog from './BrigadeImageShareDialog.vue'
@@ -25,6 +26,10 @@ type AdventureData = {
   latitude: number | null
   longitude: number | null
   offreType?: 'SORTIE' | 'FORFAIT'
+  onDemandEnabled?: boolean
+  formatSeance?: BundleFormat | null
+  forfaitDebut?: string | null
+  forfaitFin?: string | null
   nombreSeances?: number | null
   periodeJours?: number | null
   onDemandFrom?: string | null
@@ -122,6 +127,10 @@ const createProgrammeList = (
 const form = reactive({
   titre: '',
   offreType: 'SORTIE',
+  onDemandEnabled: true,
+  formatSeance: 'JOURNEE',
+  forfaitDebut: '',
+  forfaitFin: '',
   nombreSeances: '',
   periodeJours: '',
   onDemandFrom: '',
@@ -247,8 +256,13 @@ const googleMapsEditorLink = computed(() => {
   }
   return null
 })
-const organisation = ref('PROGRAMMEE')
-watch(organisation, value => { form.offreType = value === 'FORFAIT' ? 'FORFAIT' : 'SORTIE' })
+const legacyBundle = computed(() => props.initialData?.offreType === 'FORFAIT' && !form.formatSeance && !form.forfaitDebut && !form.forfaitFin)
+watch(() => [form.offreType, form.formatSeance], () => {
+  const format = bundleFormat(form.formatSeance)
+  if (form.offreType === 'FORFAIT' && format) form.jours = String(format.days)
+})
+const bundleSummary = computed(() => formatBundleSummary({ ...form, nombreSeances: Number(form.nombreSeances), periodeJours: Number(form.periodeJours), jours: Number(form.jours) }))
+const onDemandEnabled = computed(() => form.offreType !== 'FORFAIT' && form.onDemandEnabled)
 
 const resetListIfEmpty = (list: string[]) => {
   if (!list.length) {
@@ -262,8 +276,11 @@ watch(
     if (!value) return
     currentSlug.value = value.slug
     isPublished.value = value.estPublie
-    organisation.value = value.offreType === 'FORFAIT' ? 'FORFAIT' : value.sessions?.some(session => session.dateDebut && +new Date(session.dateDebut) > Date.now()) ? 'PROGRAMMEE' : 'DEMANDE'
     form.offreType = value.offreType || 'SORTIE'
+    form.onDemandEnabled = value.onDemandEnabled !== false
+    form.formatSeance = value.formatSeance || (value.offreType === 'FORFAIT' ? '' : 'JOURNEE')
+    form.forfaitDebut = value.forfaitDebut || ''
+    form.forfaitFin = value.forfaitFin || ''
     form.nombreSeances = value.nombreSeances != null ? String(value.nombreSeances) : ''
     form.periodeJours = value.periodeJours != null ? String(value.periodeJours) : ''
     form.onDemandFrom = value.onDemandFrom || ''
@@ -401,8 +418,11 @@ const validateBaseFields = () => {
   if (minPlacesValue < 1) {
     throw new Error('Précise le nombre d’inscrits nécessaire pour confirmer le départ (au moins 1).')
   }
-  if (form.offreType === 'FORFAIT' && (Number(form.nombreSeances) < 2 || Number(form.periodeJours) < Math.ceil(daysValue))) throw new Error('Précise au moins deux séances et la période du forfait.')
-  const season = outingSeasonSchema.safeParse({ onDemandFrom: seasonal.value ? form.onDemandFrom : null, onDemandUntil: seasonal.value ? form.onDemandUntil : null })
+  if (form.offreType === 'FORFAIT') {
+    if (!Number.isInteger(Number(form.nombreSeances)) || Number(form.nombreSeances) < 2) throw new Error('Précise au moins deux demi-journées, journées ou week-ends.')
+    if (!legacyBundle.value && (!form.formatSeance || !form.forfaitDebut || !form.forfaitFin || form.forfaitDebut > form.forfaitFin)) throw new Error('Choisis le format et les dates de début et de fin du forfait.')
+  }
+  const season = outingSeasonSchema.safeParse({ onDemandFrom: onDemandEnabled.value && (form.offreType !== 'FORFAIT' || legacyBundle.value) && seasonal.value ? form.onDemandFrom : null, onDemandUntil: onDemandEnabled.value && (form.offreType !== 'FORFAIT' || legacyBundle.value) && seasonal.value ? form.onDemandUntil : null })
   if (!season.success) throw new Error(season.error.issues[0]?.message || 'Vérifie la période de réservation.')
   if (minPlacesValue > placesValue) {
     throw new Error('Le minimum de participants ne peut pas dépasser le nombre de places.')
@@ -423,10 +443,14 @@ const ensureAdventureExists = async () => {
     method: 'POST',
     body: {
       offreType: form.offreType,
+      onDemandEnabled: onDemandEnabled.value,
       nombreSeances: form.offreType === 'FORFAIT' ? Number(form.nombreSeances) : null,
-      periodeJours: form.offreType === 'FORFAIT' ? Number(form.periodeJours) : null,
-      onDemandFrom: seasonal.value ? form.onDemandFrom : null,
-      onDemandUntil: seasonal.value ? form.onDemandUntil : null,
+      formatSeance: form.offreType === 'FORFAIT' ? form.formatSeance || null : null,
+      forfaitDebut: form.offreType === 'FORFAIT' ? form.forfaitDebut || null : null,
+      forfaitFin: form.offreType === 'FORFAIT' ? form.forfaitFin || null : null,
+      periodeJours: form.offreType === 'FORFAIT' && legacyBundle.value ? Number(form.periodeJours) : null,
+      onDemandFrom: onDemandEnabled.value && (form.offreType !== 'FORFAIT' || legacyBundle.value) && seasonal.value ? form.onDemandFrom : null,
+      onDemandUntil: onDemandEnabled.value && (form.offreType !== 'FORFAIT' || legacyBundle.value) && seasonal.value ? form.onDemandUntil : null,
       titre: form.titre.trim(),
       slug: slugValue,
       discipline: form.discipline,
@@ -453,10 +477,14 @@ const buildPayload = (publish: boolean) => ({
           : [],
       }),
   offreType: form.offreType,
+  onDemandEnabled: onDemandEnabled.value,
   nombreSeances: form.offreType === 'FORFAIT' ? Number(form.nombreSeances) : null,
-  periodeJours: form.offreType === 'FORFAIT' ? Number(form.periodeJours) : null,
-  onDemandFrom: seasonal.value ? form.onDemandFrom : null,
-  onDemandUntil: seasonal.value ? form.onDemandUntil : null,
+  formatSeance: form.offreType === 'FORFAIT' ? form.formatSeance || null : null,
+  forfaitDebut: form.offreType === 'FORFAIT' ? form.forfaitDebut || null : null,
+  forfaitFin: form.offreType === 'FORFAIT' ? form.forfaitFin || null : null,
+  periodeJours: form.offreType === 'FORFAIT' && legacyBundle.value ? Number(form.periodeJours) : null,
+  onDemandFrom: onDemandEnabled.value && (form.offreType !== 'FORFAIT' || legacyBundle.value) && seasonal.value ? form.onDemandFrom : null,
+  onDemandUntil: onDemandEnabled.value && (form.offreType !== 'FORFAIT' || legacyBundle.value) && seasonal.value ? form.onDemandUntil : null,
   titre: form.titre.trim(),
   discipline: form.discipline as AdventureData['discipline'],
   lieuLabel: form.lieuLabel.trim(),
@@ -694,20 +722,44 @@ const uploadGalleryImage = async (event: Event, index: number) => {
         </span>
       </div>
 
-      <section class="space-y-4 rounded-2xl bg-slate-50 p-6 ring-1 ring-slate-200">
+      <section class="space-y-4 rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200 sm:p-6">
         <h2 class="text-xl font-semibold">Informations principales</h2>
-        <section class="space-y-4 rounded-2xl border border-amber-200 bg-amber-50/50 p-5">
-          <label class="block text-sm font-semibold">Comment souhaites-tu organiser ta sortie ?
-            <select v-model="organisation" class="mt-2 block w-full rounded-xl border border-slate-300 bg-white p-3">
-              <option value="PROGRAMMEE">Je propose des dates de départ</option>
-              <option value="DEMANDE">Je propose une sortie à la demande</option>
-              <option value="FORFAIT">Je propose un forfait de plusieurs séances</option>
-            </select>
-          </label>
-          <p class="text-sm text-slate-600">Une seule fiche peut proposer des départs et d’autres dates à la demande. Sans prochain départ, elle apparaît automatiquement à la demande jusqu’à ce que tu la dépublies.</p>
-          <p v-if="organisation === 'PROGRAMMEE'" class="text-sm text-slate-600">Enregistre ta sortie puis ajoute les départs depuis Mes sorties.</p>
-          <p class="text-sm text-slate-600">Pour ouvrir de nouveaux créneaux à la demande, <NuxtLink to="/moniteurs/disponibilites" class="font-semibold text-sky-800 underline">connecte ton agenda et définis tes plages réservables</NuxtLink>.</p>
-          <div class="space-y-3 rounded-xl border border-amber-200 bg-white p-4" data-outing-season>
+        <section class="space-y-4 rounded-2xl border border-amber-200 bg-amber-50/50 p-3 sm:p-5">
+          <fieldset class="space-y-3">
+            <legend class="text-sm font-semibold">Comment souhaites-tu organiser ta sortie ?</legend>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <label
+                class="flex cursor-pointer items-start gap-3 rounded-xl border-2 p-4 transition focus-within:ring-2 focus-within:ring-sky-600 focus-within:ring-offset-2"
+                :class="form.offreType === 'SORTIE' ? 'border-amber-400 bg-amber-50' : 'border-slate-200 bg-white hover:border-amber-300'"
+              >
+                <input v-model="form.offreType" type="radio" name="outing-offer-type" value="SORTIE" class="mt-1 shrink-0 accent-amber-500" />
+                <span class="space-y-2">
+                  <span class="block font-semibold">Sortie d’escalade</span>
+                  <span class="block text-sm text-slate-600">Une demi-journée, une journée ou plusieurs jours consécutifs. Programme tes départs et choisis de proposer aussi d’autres dates à la demande.</span>
+                </span>
+              </label>
+              <label
+                class="flex cursor-pointer items-start gap-3 rounded-xl border-2 p-4 transition focus-within:ring-2 focus-within:ring-sky-600 focus-within:ring-offset-2"
+                :class="form.offreType === 'FORFAIT' ? 'border-amber-400 bg-amber-50' : 'border-slate-200 bg-white hover:border-amber-300'"
+              >
+                <input v-model="form.offreType" type="radio" name="outing-offer-type" value="FORFAIT" class="mt-1 shrink-0 accent-amber-500" />
+                <span class="space-y-2">
+                  <span class="block font-semibold">Forfait de plusieurs séances</span>
+                  <span class="block text-sm text-slate-600">Un nombre de demi-journées, de journées ou de week-ends, à réaliser entre deux dates fixes. Une inscription et un prix pour le forfait complet. Le grimpeur s’inscrit sans choisir de date de séance ; tu organises ensuite les séances avec lui pendant cette période.</span>
+                </span>
+              </label>
+            </div>
+          </fieldset>
+          <p v-if="form.offreType !== 'FORFAIT'" class="text-sm text-slate-600">Enregistre ta sortie puis ajoute les départs depuis Mes sorties.</p>
+          <div v-if="form.offreType === 'SORTIE'" class="space-y-2 rounded-xl border border-slate-200 bg-white p-4">
+            <label class="flex cursor-pointer items-start gap-3 text-sm font-semibold">
+              <input v-model="form.onDemandEnabled" type="checkbox" class="mt-0.5 rounded border-slate-300 accent-amber-500" aria-describedby="on-demand-explanation" />
+              Permettre aussi la réservation à la demande
+            </label>
+            <p id="on-demand-explanation" class="text-sm text-slate-600">{{ form.onDemandEnabled ? 'En plus de tes départs programmés, les grimpeurs peuvent choisir une date dans tes disponibilités. La première réservation ouvre un départ que d’autres peuvent rejoindre.' : 'Seuls les départs que tu programmes sont réservables. Ajoute au moins un départ futur pour publier ta sortie.' }}</p>
+          </div>
+          <p v-if="onDemandEnabled" class="text-sm text-slate-600">Pour ouvrir de nouveaux créneaux à la demande, <NuxtLink to="/moniteurs/disponibilites" class="font-semibold text-sky-800 underline">connecte ton agenda et définis tes plages réservables</NuxtLink>.</p>
+          <div v-if="onDemandEnabled && form.offreType !== 'FORFAIT'" class="space-y-3 rounded-xl border border-amber-200 bg-white p-4" data-outing-season>
             <label class="flex items-start gap-3 text-sm font-semibold">
               <input v-model="seasonal" type="checkbox" class="mt-0.5 rounded border-slate-300" />
               Limiter les dates à la demande à une période
@@ -716,13 +768,33 @@ const uploadGalleryImage = async (event: Event, index: number) => {
             <div v-if="seasonal" class="grid gap-4 sm:grid-cols-2">
               <label class="text-sm font-semibold">Date de début<input v-model="form.onDemandFrom" type="date" required class="mt-2 block w-full rounded-xl border border-slate-300 bg-white p-3" /></label>
               <label class="text-sm font-semibold">Date de fin incluse<input v-model="form.onDemandUntil" type="date" :min="form.onDemandFrom || undefined" required class="mt-2 block w-full rounded-xl border border-slate-300 bg-white p-3" /></label>
-              <p class="text-sm text-slate-600 sm:col-span-2">{{ form.offreType === 'FORFAIT' ? 'La première séance doit tenir entièrement dans cette période ; les suivantes sont organisées avec le groupe.' : 'La sortie doit tenir entièrement dans cette période, même si elle dure plusieurs jours.' }} Tes plages réservables, exclusions, préavis et Google Agenda restent pris en compte. Les départs déjà programmés sont conservés.</p>
+              <p class="text-sm text-slate-600 sm:col-span-2">La sortie doit tenir entièrement dans cette période, même si elle dure plusieurs jours. Tes plages réservables, exclusions, préavis et Google Agenda restent pris en compte. Les départs déjà programmés sont conservés.</p>
             </div>
           </div>
-          <div v-if="form.offreType === 'FORFAIT'" class="grid gap-4 sm:grid-cols-2">
-            <label class="text-sm font-semibold">Nombre de séances<input v-model="form.nombreSeances" type="number" min="2" max="100" required class="mt-2 block w-full rounded-xl border border-slate-300 bg-white p-3" /></label>
-            <label class="text-sm font-semibold">Période du forfait (nombre de jours à partir de la première séance)<input v-model="form.periodeJours" type="number" min="1" max="365" required class="mt-2 block w-full rounded-xl border border-slate-300 bg-white p-3" /></label>
-            <p class="text-sm text-slate-600 sm:col-span-2">Le prix couvre le forfait complet. Seule la première séance est bloquée dans l’agenda ; tu organises les suivantes avec ton groupe.</p>
+          <div v-if="form.offreType === 'FORFAIT'" class="space-y-4 rounded-xl border border-amber-200 bg-white p-4" data-bundle-fields>
+            <fieldset>
+              <legend class="text-sm font-semibold">Quel format proposes-tu ?</legend>
+              <div class="mt-3 grid gap-2 sm:grid-cols-3">
+                <label v-for="format in bundleFormats" :key="format.value" class="flex cursor-pointer items-center gap-2 rounded-xl border-2 p-3 text-sm font-semibold transition focus-within:ring-2 focus-within:ring-sky-600" :class="form.formatSeance === format.value ? 'border-amber-400 bg-amber-50' : 'border-slate-200 hover:border-amber-300'">
+                  <input v-model="form.formatSeance" type="radio" name="bundle-format" :value="format.value" :required="!legacyBundle" class="shrink-0 accent-amber-500" />
+                  {{ format.label }}
+                </label>
+              </div>
+            </fieldset>
+            <label class="block text-sm font-semibold">Nombre de {{ bundleFormat(form.formatSeance)?.plural || 'séances' }}
+              <input v-model="form.nombreSeances" type="number" min="2" max="100" required class="mt-2 block w-full rounded-xl border border-slate-300 bg-white p-3" />
+            </label>
+            <fieldset>
+              <legend class="text-sm font-semibold">Période pour réaliser le forfait</legend>
+              <div class="mt-3 grid gap-4 sm:grid-cols-2">
+                <label class="text-sm font-semibold">Date de début<input v-model="form.forfaitDebut" type="date" :required="!legacyBundle" class="mt-2 block w-full rounded-xl border border-slate-300 bg-white p-3" /></label>
+                <label class="text-sm font-semibold">Date de fin incluse<input v-model="form.forfaitFin" type="date" :min="form.forfaitDebut || undefined" :required="!legacyBundle" class="mt-2 block w-full rounded-xl border border-slate-300 bg-white p-3" /></label>
+              </div>
+            </fieldset>
+            <p v-if="Number(form.nombreSeances) >= 2 && (legacyBundle || (form.forfaitDebut && form.forfaitFin))" class="rounded-lg bg-amber-50 p-3 text-sm font-semibold">{{ bundleSummary }}</p>
+            <p v-if="legacyBundle" class="text-sm text-slate-600">Ce forfait existant conserve sa durée de {{ formatDurationDays(Number(form.jours)) }} par séance. Choisis un format et des dates pour passer à une période fixe.</p>
+            <p v-if="form.formatSeance === 'WEEK_END'" class="text-sm text-slate-600">Chaque week-end comprend deux journées complètes, du samedi matin au dimanche en fin de journée.</p>
+            <p class="text-sm text-slate-600">L’inscription porte sur le forfait complet, sans choisir de date de première séance. Tu organises toutes les séances avec les inscrits pendant cette période. Le prix couvre l’ensemble du forfait. Aucune connexion Google Agenda n’est nécessaire.</p>
           </div>
         </section>
         <div class="grid gap-4 md:grid-cols-2">
@@ -772,9 +844,9 @@ const uploadGalleryImage = async (event: Event, index: number) => {
           </div>
         </div>
 
-        <div class="grid gap-4 md:grid-cols-3">
-          <div class="space-y-2">
-            <label class="text-xs uppercase tracking-[0.3em] text-slate-500">{{ form.offreType === 'FORFAIT' ? 'Durée d’une séance (jours)' : 'Durée (jours)' }}</label>
+        <div class="grid gap-4" :class="form.offreType === 'FORFAIT' ? 'md:grid-cols-2' : 'md:grid-cols-3'">
+          <div v-if="form.offreType !== 'FORFAIT'" class="space-y-2">
+            <label class="text-xs uppercase tracking-[0.3em] text-slate-500">Durée (jours)</label>
             <input
               v-model="form.jours"
               min="0.5"
@@ -790,7 +862,7 @@ const uploadGalleryImage = async (event: Event, index: number) => {
             </p>
           </div>
           <div class="space-y-2">
-            <label class="text-xs uppercase tracking-[0.3em] text-slate-500">Inscrits nécessaires pour confirmer le départ</label>
+            <label class="text-xs uppercase tracking-[0.3em] text-slate-500">{{ form.offreType === 'FORFAIT' ? 'Inscrits nécessaires pour confirmer le forfait' : 'Inscrits nécessaires pour confirmer le départ' }}</label>
             <input
               v-model="form.placesMin"
               min="1"
@@ -800,7 +872,7 @@ const uploadGalleryImage = async (event: Event, index: number) => {
               class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-slate-900 focus:border-amber-200 focus:outline-none"
             />
             <p class="text-xs text-slate-500">
-              Le départ est ouvert aux réservations avant ce seuil. La suite est organisée sur WhatsApp.
+              {{ form.offreType === 'FORFAIT' ? 'Les inscriptions au forfait sont ouvertes avant ce seuil. L’organisation se poursuit sur WhatsApp.' : 'Le départ est ouvert aux réservations avant ce seuil. La suite est organisée sur WhatsApp.' }}
             </p>
           </div>
           <div class="space-y-2">

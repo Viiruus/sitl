@@ -39,7 +39,11 @@ before(async () => {
   sqlite.exec(`ALTER TABLE Aventure ADD COLUMN placesMin INTEGER DEFAULT 1;
     ALTER TABLE Aventure ADD COLUMN offreType TEXT DEFAULT 'SORTIE';
     ALTER TABLE Aventure ADD COLUMN nombreSeances INTEGER;
-    ALTER TABLE Aventure ADD COLUMN periodeJours INTEGER;`)
+    ALTER TABLE Aventure ADD COLUMN periodeJours INTEGER;
+    ALTER TABLE Aventure ADD COLUMN formatSeance TEXT;
+    ALTER TABLE Aventure ADD COLUMN forfaitDebut TEXT;
+    ALTER TABLE Aventure ADD COLUMN forfaitFin TEXT;
+    ALTER TABLE AventureSession ADD COLUMN inscriptionForfait BOOLEAN DEFAULT false;`)
   sqlite.close()
   Object.assign(globalThis, {
     defineEventHandler: (handler: any) => handler,

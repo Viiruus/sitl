@@ -9,7 +9,7 @@ export default defineEventHandler(async event => {
   setHeader(event, 'Cache-Control', 'no-store')
   const body = schema.parse(await readBody(event))
   const db = await prisma()
-  const outings = await db.aventure.findMany({ where: { id: { in: body.ids }, estPublie: true, guide: { calendarConnection: { isNot: null } } }, select: { id: true, guideId: true, jours: true, onDemandFrom: true, onDemandUntil: true } })
+  const outings = await db.aventure.findMany({ where: { id: { in: body.ids }, estPublie: true, onDemandEnabled: true, guide: { calendarConnection: { isNot: null } } }, select: { id: true, guideId: true, jours: true, offreType: true, nombreSeances: true, formatSeance: true, forfaitDebut: true, forfaitFin: true, onDemandFrom: true, onDemandUntil: true } })
   const clients = new Map<number, Promise<Awaited<ReturnType<typeof guideCalendarClient>>>>()
   const availableIds: number[] = []
   let unavailableCount = 0

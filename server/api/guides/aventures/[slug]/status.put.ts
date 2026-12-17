@@ -82,6 +82,10 @@ export default defineEventHandler(async (event) => {
     select: {
       id: true,
       estPublie: true,
+      onDemandEnabled: true,
+      offreType: true,
+      forfaitDebut: true,
+      forfaitFin: true,
       placesMin: true,
       sousTitre: true,
       niveauMinimum: true,
@@ -117,7 +121,7 @@ export default defineEventHandler(async (event) => {
       nonInclus: existing.nonInclus,
     })
 
-    await assertOutingSchedule(db, Number(session.user.id), existing.sessions)
+    await assertOutingSchedule(db, Number(session.user.id), existing.sessions, existing.onDemandEnabled, existing)
   }
 
   await db.aventure.update({

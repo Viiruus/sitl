@@ -40,12 +40,16 @@ export default defineEventHandler(async (event) => {
 
   return {
     aventures: adventures.map((a) => {
-      const upcoming = (a.sessions ?? []).find((s) => ['OUVERT', 'COMPLET'].includes(s.statut) && new Date(s.dateDebut) >= new Date())
+      const upcoming = (a.sessions ?? []).find((s) => !s.inscriptionForfait && ['OUVERT', 'COMPLET'].includes(s.statut) && new Date(s.dateDebut) >= new Date())
       return {
         id: a.id,
         titre: a.titre,
         offreType: a.offreType,
+        onDemandEnabled: a.onDemandEnabled,
         nombreSeances: a.nombreSeances,
+        formatSeance: a.formatSeance,
+        forfaitDebut: a.forfaitDebut,
+        forfaitFin: a.forfaitFin,
         periodeJours: a.periodeJours,
         slug: a.slug,
         discipline: a.discipline,
@@ -53,7 +57,7 @@ export default defineEventHandler(async (event) => {
         estPublie: a.estPublie,
         prixParPersonne: a.prixParPersonne,
         jours: a.jours,
-        sessions: (a.sessions ?? []).filter(session => session.statut !== 'ANNULE').map((session) => mapSession(session, a.placesMax)),
+        sessions: (a.sessions ?? []).filter(session => session.statut !== 'ANNULE' && !session.inscriptionForfait).map((session) => mapSession(session, a.placesMax)),
         bookingsCount: (a.sessions ?? []).reduce(
           (total, session) => total + (session.reservations?.length || 0),
           0,

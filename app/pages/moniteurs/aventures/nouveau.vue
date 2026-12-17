@@ -30,7 +30,7 @@ const handleCreated = (slug: string) => {
 
 <template>
   <GuideShell :guide="guide" :current-path="route.path" @logout="logout">
-    <div class="rounded-3xl bg-white p-8 ring-1 ring-slate-200">
+    <div class="rounded-3xl bg-white p-4 ring-1 ring-slate-200 sm:p-8">
       <MoniteursAventureEditor mode="create" @created="handleCreated" />
     </div>
   </GuideShell>

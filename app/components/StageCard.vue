@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatBundleQuantity, formatBundlePeriod, isFixedBundle } from '~~/shared/utils/outing-bundle'
 import { buildStoredSrcset, resolveStoredImageSrc } from '~/composables/useStoredImageVariants'
 import { formatDurationDays, formatSessionRangeLabel } from '~~/shared/utils/aventure-schedule'
 import { departureProgress } from '~~/shared/utils/outing-availability'
@@ -70,11 +71,12 @@ const guideAvatarSrc = (stage: any) =>
 const guideAvatarSrcset = (stage: any) => buildStoredSrcset(stage?.guideImageVariants)
 
 const formatSessionRange = (session: any) => {
+  if (isFixedBundle(props.stage)) return formatBundlePeriod(props.stage)
   if (!session) return 'À la demande · choisis ta date'
   return formatSessionRangeLabel(session.dateDebut, session.dateFin)
 }
 
-const actionLabel = computed(() => displaySession.value
+const actionLabel = computed(() => isFixedBundle(props.stage) ? 'Découvrir le forfait' : displaySession.value
   ? 'Voir ce départ'
   : props.stage?.sessions?.length ? 'Choisir une autre date' : 'Choisir ma date')
 </script>
@@ -104,7 +106,7 @@ const actionLabel = computed(() => displaySession.value
               {{ formatDisciplineLabel(stage.discipline) }}
             </span>
             <span class="inline-flex items-center rounded-full border border-brand-200/40 bg-brand-950/60 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-white">
-              {{ stage.offreType === 'FORFAIT' ? `${stage.nombreSeances} séances · forfait` : formatDurationDays(stage.jours) }}
+              {{ stage.offreType === 'FORFAIT' ? `${formatBundleQuantity(stage)} · forfait` : formatDurationDays(stage.jours) }}
             </span>
           </div>
           <div class="ml-auto">
