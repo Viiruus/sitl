@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ArrowDownIcon, ArrowUpRightIcon } from '@heroicons/vue/24/outline'
-import { SALON_ESCALADE_2027, type SalonOfferPhase } from '~~/shared/utils/salon-escalade-offer'
+import { SALON_ESCALADE_2027, type SalonOfferPhase, type SalonTicketPromotion } from '~~/shared/utils/salon-escalade-offer'
 
-defineProps<{ phase: SalonOfferPhase }>()
+defineProps<{ phase: SalonOfferPhase; ticketPromotion?: SalonTicketPromotion | null }>()
 </script>
 
 <template>
@@ -41,6 +41,24 @@ defineProps<{ phase: SalonOfferPhase }>()
             Parlons grimpe et prochaines aventures !
           </p>
 
+          <div v-if="ticketPromotion" class="mt-7 rounded-2xl border border-amber-300/50 bg-white/5 p-5 sm:p-6">
+            <p class="text-xs font-bold uppercase tracking-[0.16em] text-amber-300">Vos billets pour le Salon</p>
+            <p class="mt-3 text-xl font-semibold leading-snug sm:text-2xl">
+              −{{ ticketPromotion.discountPercent }} % avec le code <strong class="inline-block rounded-lg bg-amber-300 px-3 py-1 font-mono tracking-wider text-brand-950">{{ ticketPromotion.code }}</strong>
+            </p>
+            <p class="mt-3 text-sm leading-relaxed text-blue-100">Valable jusqu’au <time datetime="2026-12-31" class="font-semibold text-white">31 décembre 2026 inclus</time> sur les billets :</p>
+            <ul class="mt-2 grid gap-x-4 gap-y-1 text-sm text-blue-100 sm:grid-cols-2">
+              <li>1 Jour Vendredi</li>
+              <li>1 Jour Weekend</li>
+              <li>Pass 2 Jours</li>
+              <li>Pass 3 Jours</li>
+            </ul>
+            <a href="https://www.salon-escalade.com/visiter/billetterie/" target="_blank" rel="noopener noreferrer" class="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-amber-300 underline decoration-amber-300/50 underline-offset-4 transition hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-300">
+              Réserver mes billets à −{{ ticketPromotion.discountPercent }} %<span class="sr-only"> (nouvel onglet)</span>
+              <ArrowUpRightIcon class="size-4" aria-hidden="true" />
+            </a>
+          </div>
+
           <div class="salon-ticket relative mt-8 rounded-2xl bg-amber-300 p-5 text-brand-950 sm:p-6">
             <p class="text-[10px] font-bold uppercase tracking-[0.18em]">L’offre spéciale Salon</p>
             <div class="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1">
@@ -58,12 +76,12 @@ defineProps<{ phase: SalonOfferPhase }>()
               {{ phase === 'active' ? 'Choisir ma sortie à −20 %' : 'Repérer ma prochaine sortie' }}
               <ArrowUpRightIcon class="size-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transform-none" aria-hidden="true" />
             </NuxtLink>
-            <a href="https://www.salon-escalade.com/visiter/billetterie/" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center gap-2 text-sm text-blue-100 underline decoration-white/30 underline-offset-4 transition hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-300">
+            <a v-if="!ticketPromotion" href="https://www.salon-escalade.com/visiter/billetterie/" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center gap-2 text-sm text-blue-100 underline decoration-white/30 underline-offset-4 transition hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-300">
               Infos &amp; billets du Salon<span class="sr-only"> (nouvel onglet)</span>
               <ArrowUpRightIcon class="size-4" aria-hidden="true" />
             </a>
           </div>
-          <p class="mt-5 text-xs leading-relaxed text-blue-200/70">Aucun code à saisir : la remise sera prise en compte par votre moniteur pour toute inscription effectuée pendant ces trois jours.</p>
+          <p class="mt-5 text-xs leading-relaxed text-blue-200/70">Pour la remise sur les sorties, aucun code à saisir : elle sera prise en compte par votre moniteur pour toute inscription effectuée pendant ces trois jours.</p>
         </div>
       </div>
       <a href="#stages" class="mx-auto mt-7 flex w-fit min-h-11 items-center gap-2 text-sm font-medium text-brand-950 underline decoration-brand-950/30 underline-offset-4 hover:decoration-brand-950">

@@ -1,6 +1,19 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { getSalonBookingOffer, getSalonOfferPhase } from '../shared/utils/salon-escalade-offer'
+import { getSalonBookingOffer, getSalonOfferPhase, getSalonTicketPromotion } from '../shared/utils/salon-escalade-offer'
+
+test('KIFF15 concerne les billets et expire après le 31 décembre 2026 inclus, heure de Paris', () => {
+  for (const date of ['2026-12-17T12:00:00+01:00', '2026-12-31T23:59:59.999+01:00']) {
+    const promotion = getSalonTicketPromotion(date)
+    assert.equal(promotion?.code, 'KIFF15')
+    assert.equal(promotion?.discountPercent, 15)
+    assert.equal(getSalonBookingOffer(date), null)
+  }
+  for (const date of ['2027-01-01T00:00:00+01:00', '2027-01-15T12:00:00+01:00', 'date invalide']) {
+    assert.equal(getSalonTicketPromotion(date), null)
+  }
+  assert.equal(getSalonBookingOffer('2027-01-15T12:00:00+01:00')?.discountPercent, 20)
+})
 
 test('la remise couvre exactement les 15, 16 et 17 janvier 2027 en heure de Paris', () => {
   for (const date of ['2027-01-15T00:00:00+01:00', '2027-01-16T12:00:00+01:00', '2027-01-17T23:59:59.999+01:00']) {

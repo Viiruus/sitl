@@ -35,6 +35,7 @@
             <a v-if="salonPhase !== 'ended'" href="#salon-escalade" class="mt-6 inline-flex max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-2xl border border-secondaryBrand-300 bg-brand-950/75 px-4 py-3 text-sm text-secondaryBrand-300 backdrop-blur-sm transition hover:bg-brand-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondaryBrand-300 sm:rounded-full">
               <span class="font-bold">Salon de l’Escalade · 15–17 janvier 2027</span>
               <span class="text-white">−20 % sur les sorties <span aria-hidden="true">↘</span></span>
+              <span v-if="salonTicketPromotion" class="w-full text-white">−{{ salonTicketPromotion.discountPercent }} % sur les billets avec le code <strong class="text-secondaryBrand-300">{{ salonTicketPromotion.code }}</strong> · jusqu’au 31/12</span>
             </a>
           </div>
 
@@ -44,7 +45,7 @@
         </div>
       </section>
 
-      <HomeSalonEscalade :phase="salonPhase" />
+      <HomeSalonEscalade :phase="salonPhase" :ticket-promotion="salonTicketPromotion" />
       <HomeUpcomingStages />
       <HomeBrigadeGuides />
       <HomeLatestArticles />
@@ -57,11 +58,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { resolvePublicSiteUrl } from '~~/shared/utils/site-url'
-import { getSalonOfferPhase } from '~~/shared/utils/salon-escalade-offer'
+import { getSalonOfferPhase, getSalonTicketPromotion } from '~~/shared/utils/salon-escalade-offer'
 
 // État partagé avec le rendu serveur pour éviter un décalage à l'hydratation.
 const salonNow = useState('salon-escalade-now', () => Date.now())
 const salonPhase = computed(() => getSalonOfferPhase(salonNow.value))
+const salonTicketPromotion = computed(() => getSalonTicketPromotion(salonNow.value))
 let salonTimer: ReturnType<typeof setInterval> | undefined
 onMounted(() => {
   salonNow.value = Date.now()

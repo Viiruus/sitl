@@ -7,7 +7,13 @@ Affiche et logo fournis dans le [kit partenaire et exposant](https://desert-chiv
 Réalisation : © Markhor Design. Photographie : © Émilie Fontaine (crédits présents sur l’affiche).
 Les versions WebP dans `public/images/salon-escalade-2027/` sont redimensionnées sans recadrage ; le visuel et ses crédits sont conservés.
 
-## Offre
+## Réduction sur les billets du Salon
+
+Le code **KIFF15** offre **15 % de remise** sur les billets **1 Jour Vendredi**, **1 Jour Weekend**, **Pass 2 Jours** et **Pass 3 Jours**, jusqu’au **31 décembre 2026 inclus**, heure de Paris. Il est à saisir sur la [billetterie du Salon](https://www.salon-escalade.com/visiter/billetterie/).
+
+Le code est mis en avant dans le bandeau d’accueil et l’encart du Salon. Ces mentions disparaissent automatiquement le 1er janvier 2027 à 00 h, heure de Paris.
+
+## Offre sur les sorties d’escalade
 
 20 % de réduction pour les inscriptions à un stage créées du 15 janvier 2027 à 00 h au 17 janvier à 23 h 59 min 59 s, heure de Paris. La date du stage n’est pas un critère. Aucun code promotionnel.
 
