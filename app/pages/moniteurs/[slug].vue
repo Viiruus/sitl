@@ -8,7 +8,7 @@
       <main class="mx-auto w-full max-w-[90rem] flex-1 px-4 sm:px-6 lg:px-8">
         <section id="presentation" class="scroll-mt-28 pb-5 pt-4 sm:pt-6" aria-labelledby="guide-name" data-guide-presentation>
           <div class="grid gap-6 rounded-3xl border border-white/15 bg-brand-900/30 p-5 sm:p-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-8">
-              <div class="grid items-stretch gap-5 sm:grid-cols-[12rem_minmax(0,1fr)]" data-guide-summary>
+              <div class="grid self-start items-stretch gap-5 sm:grid-cols-[12rem_minmax(0,1fr)]" data-guide-summary>
                 <div class="relative h-52 w-48 overflow-hidden rounded-2xl bg-brand-900 sm:h-auto sm:min-h-64 sm:w-full">
                   <img
                     class="absolute inset-0 h-full w-full object-cover"
@@ -38,6 +38,21 @@
                     data-guide-locator
                   />
                 </div>
+                <div v-if="serviceAreas.length || baseDepartmentLinks.length || moniteurProfessionalCardUrl" class="text-sm leading-6 sm:col-span-2" data-guide-service-areas>
+                  <div v-if="serviceAreas.length">
+                    <p class="font-semibold text-white">Où grimper ensemble ?</p>
+                    <p class="mt-1 text-brand-100/80">{{ serviceAreas.join(' · ') }}</p>
+                  </div>
+                  <div v-if="baseDepartmentLinks.length || moniteurProfessionalCardUrl" class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                    <NuxtLink
+                      v-for="department in baseDepartmentLinks"
+                      :key="department.code"
+                      :to="department.path"
+                      class="rounded font-medium text-secondaryBrand-300 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondaryBrand-300"
+                    >{{ department.label }}</NuxtLink>
+                    <NuxtLink v-if="moniteurProfessionalCardUrl" :to="moniteurProfessionalCardUrl" target="_blank" rel="noopener" class="rounded font-medium text-secondaryBrand-300 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondaryBrand-300">Consulter la carte professionnelle</NuxtLink>
+                  </div>
+                </div>
               </div>
 
               <div class="min-w-0 border-t border-white/10 pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
@@ -53,47 +68,30 @@
                     @click="showFullBio = !showFullBio"
                   >{{ showFullBio ? 'Voir moins' : 'Voir plus' }}</button>
                 </div>
-                <div v-if="serviceAreas.length || baseDepartmentLinks.length || moniteurProfessionalCardUrl" class="text-sm leading-6">
-                  <div v-if="serviceAreas.length" class="mt-4">
-                    <p class="font-semibold text-white">Où grimper ensemble ?</p>
-                    <p class="mt-1 text-brand-100/80">{{ serviceAreas.join(' · ') }}</p>
-                  </div>
-                  <div v-if="baseDepartmentLinks.length || moniteurProfessionalCardUrl" class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                    <NuxtLink
-                      v-for="department in baseDepartmentLinks"
-                      :key="department.code"
-                      :to="department.path"
-                      class="rounded font-medium text-secondaryBrand-300 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondaryBrand-300"
-                    >{{ department.label }}</NuxtLink>
-                    <NuxtLink v-if="moniteurProfessionalCardUrl" :to="moniteurProfessionalCardUrl" target="_blank" rel="noopener" class="rounded font-medium text-secondaryBrand-300 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondaryBrand-300">Consulter la carte professionnelle</NuxtLink>
-                  </div>
-                </div>
+                <section class="mt-5 rounded-3xl border border-white/15 bg-white/5 p-5 sm:p-6" aria-labelledby="guide-contact-title" data-guide-contact>
+                  <h2 id="guide-contact-title" class="text-lg font-semibold text-white">Accompagnement personnalisé</h2>
+                  <p class="mt-2 text-sm leading-6 text-white/85">
+                    Une sortie privée, un projet d’escalade ou un programme d’entraînement ? Échange avec {{ moniteurContactFirstName }} pour construire un accompagnement sur mesure, adapté à tes envies, à ton niveau et à tes objectifs.
+                  </p>
+                  <button
+                    type="button"
+                    class="mt-4 inline-flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#22c95e] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#25D366]"
+                    @click="handleGuideContactClick"
+                  >
+                    <img src="~/assets/images/logo-whatsapp.png" alt="" class="h-5 w-5 object-contain" aria-hidden="true" />
+                    Contacter {{ moniteurContactFirstName }}
+                  </button>
+                </section>
               </div>
           </div>
 
-          <div class="mt-5 grid items-start gap-5" :class="moniteurGoogleBusiness ? 'lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.8fr)]' : ''">
-            <section class="rounded-3xl border border-white/15 bg-white/5 p-5 sm:p-6" aria-labelledby="guide-contact-title" data-guide-contact>
-              <h2 id="guide-contact-title" class="text-lg font-semibold text-white">Accompagnement personnalisé</h2>
-              <p class="mt-2 text-sm leading-6 text-white/85">
-                Une sortie privée, un projet d’escalade ou un programme d’entraînement ? Échange avec {{ moniteurContactFirstName }} pour construire un accompagnement sur mesure, adapté à tes envies, à ton niveau et à tes objectifs.
-              </p>
-              <button
-                type="button"
-                class="mt-4 inline-flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#22c95e] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#25D366]"
-                @click="handleGuideContactClick"
-              >
-                <img src="~/assets/images/logo-whatsapp.png" alt="" class="h-5 w-5 object-contain" aria-hidden="true" />
-                Contacter {{ moniteurContactFirstName }}
-              </button>
-            </section>
-            <GuideGoogleReviews v-if="moniteurGoogleBusiness" :business="moniteurGoogleBusiness" />
-          </div>
+          <GuideGoogleReviews v-if="moniteurGoogleBusiness" :business="moniteurGoogleBusiness" class="mt-5" />
         </section>
 
         <section id="stages" class="scroll-mt-28 pb-14 sm:pb-20" aria-labelledby="guide-outings-title">
           <div class="flex flex-wrap items-start justify-between gap-x-8 gap-y-5">
             <div>
-              <h2 id="guide-outings-title" class="text-2xl font-semibold tracking-tight text-white sm:text-3xl">Les sorties de {{ moniteurName || moniteurRoleReference }}</h2>
+              <h2 id="guide-outings-title" class="text-2xl font-semibold tracking-tight text-white sm:text-3xl">Les sorties de {{ moniteurContactFirstName }}</h2>
               <p class="mt-2 text-base leading-7 text-brand-100/80">Rejoins un départ programmé ou choisis la date qui te convient.</p>
             </div>
             <button
@@ -160,7 +158,7 @@
 
         <section id="articles" class="scroll-mt-28 border-t border-white/15 pb-16 pt-9 sm:pb-24 sm:pt-12" aria-labelledby="guide-articles-title">
           <p class="text-sm font-medium text-secondaryBrand-300">Carnet vertical</p>
-          <h2 id="guide-articles-title" class="mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">Les récits de {{ moniteurName || moniteurRoleReference }}</h2>
+          <h2 id="guide-articles-title" class="mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">Les récits de {{ moniteurContactFirstName }}</h2>
           <p class="mt-3 text-base leading-7 text-brand-100/80">Conseils, histoires de cordées et aventures vécues sur le terrain.</p>
           <ul v-if="articles.length" role="list" class="mt-7 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
             <li v-for="article in articles" :key="article.id"><ArticleCard :article="article" image-sizes="(min-width: 1440px) 440px, (min-width: 1280px) 31vw, (min-width: 768px) 46vw, 100vw" /></li>
@@ -449,7 +447,7 @@ const moniteurGoogleBusinessUrl = computed(() => {
     null
   )
 })
-const moniteurGoogleBusiness = computed(() => moniteur.value?.googleBusiness || null)
+const moniteurGoogleBusiness = computed(() => moniteur.value?.googleBusiness?.source === 'business-profile' ? moniteur.value.googleBusiness : null)
 const moniteurGoogleRating = computed(() =>
   typeof moniteurGoogleBusiness.value?.rating === 'number' ? moniteurGoogleBusiness.value.rating : null,
 )
