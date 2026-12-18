@@ -101,8 +101,7 @@ const redirectAfterAuth = async () => {
           if (route.path !== target) {
             await router.push(target)
           }
-          window.localStorage.removeItem(pendingBookingKey)
-          window.localStorage.removeItem(pendingBookingIntentKey)
+          // La fiche consomme l'intention après avoir restauré le groupe.
           return
         }
       } catch (error) {

@@ -713,13 +713,19 @@
                       </div>
                       </div>
 
+                      <div v-if="selectedSessionIds.length && !allSelectedAlreadyInterested" class="space-y-3">
+                        <BookingGroupFields v-model="bookingParticipants" v-model:group-members="bookingGroupMembers" :max="groupBookingCapacity" :disabled="bookingLoading" />
+                        <p v-if="bookingParticipants > groupBookingCapacity" role="alert" class="text-xs text-red-700">Il reste {{ groupBookingCapacity }} place(s) sur les départs sélectionnés. Ajuste le nombre de participants.</p>
+                        <p class="text-sm font-semibold">{{ groupBookingTotal.toLocaleString('fr-FR') }} € au total · règlement auprès du moniteur</p>
+                      </div>
+
                       <button
                         type="button"
                         @click="handleInterestClick"
-                        :disabled="!selectedSessionIds.length || bookingLoading || allSelectedAlreadyInterested"
+                        :disabled="!selectedSessionIds.length || bookingLoading || allSelectedAlreadyInterested || invalidGroupBooking"
                         :class="[
                           'mt-2 inline-flex w-full items-center justify-center gap-2 rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-wide shadow-md transition',
-                          (!selectedSessionIds.length || bookingLoading || allSelectedAlreadyInterested)
+                          (!selectedSessionIds.length || bookingLoading || allSelectedAlreadyInterested || invalidGroupBooking)
                             ? 'cursor-not-allowed bg-gray-200 text-gray-400'
                             : 'bg-brand-600 text-white hover:bg-brand-500',
                         ]"
@@ -1090,6 +1096,7 @@
 </template>
 
 <script setup lang="ts">
+import { bookingGroupSchema, type BookingGroupMember } from '~~/shared/utils/booking-group'
 import { formatBundleQuantity, formatBundleSummary, isFixedBundle } from '~~/shared/utils/outing-bundle'
 import {
   buildDefaultGuideStageTerms,
@@ -1637,6 +1644,8 @@ const availableSessions = computed(() => {
 const hasSessions = computed(() => availableSessions.value.length > 0)
 
 const selectedSessionIds = ref<string[]>([])
+const bookingParticipants = ref(1)
+const bookingGroupMembers = ref<BookingGroupMember[]>([])
 
 const selectedSessions = computed(() => {
   const ids = selectedSessionIds.value
@@ -1646,6 +1655,13 @@ const selectedSessions = computed(() => {
   })
   return sessions.filter((s: any) => ids.includes(String(s.id)))
 })
+
+const groupBookingCapacity = computed(() => {
+  const targets = selectedSessions.value.filter((session: any) => !session.userIsBooked)
+  return targets.length ? Math.min(20, ...targets.map((session: any) => sessionRemainingPlaces(session))) : Math.min(20, stage.value?.placesMax || 1)
+})
+const invalidGroupBooking = computed(() => !bookingGroupSchema.safeParse({ participants: bookingParticipants.value, groupMembers: bookingGroupMembers.value }).success || bookingParticipants.value > groupBookingCapacity.value)
+const groupBookingTotal = computed(() => selectedSessions.value.filter((session: any) => !session.userIsBooked).reduce((total: number, session: any) => total + (session.prixSpecifique ?? stage.value?.prixParPersonne ?? 0) * bookingParticipants.value, 0))
 
 const needsMoreClimbers = computed(() => {
   const minNeeded = stage.value?.placesMin ?? 0
@@ -1734,7 +1750,10 @@ const storePendingBooking = () => {
   const payload = {
     slug,
     sessionIds: [...selectedSessionIds.value],
+    participants: bookingParticipants.value,
+    groupMembers: bookingGroupMembers.value,
     createdAt: Date.now(),
+    expires: Date.now() + 30 * 60000,
   }
   window.localStorage.setItem(pendingBookingKey, JSON.stringify(payload))
   window.localStorage.setItem(pendingBookingIntentKey, slug)
@@ -1743,6 +1762,7 @@ const storePendingBooking = () => {
 const tryResumePendingBooking = async () => {
   if (pendingBookingHandled.value) return
   if (!isClimber.value) return
+  if (!user.value?.onboarded) return
   if (!stage.value) return
   if (typeof window === 'undefined') return
 
@@ -1752,7 +1772,7 @@ const tryResumePendingBooking = async () => {
     return
   }
 
-  let payload: { slug?: string; sessionIds?: string[] } | null = null
+  let payload: { slug?: string; sessionIds?: string[]; participants?: number; groupMembers?: BookingGroupMember[]; expires?: number } | null = null
   try {
     payload = JSON.parse(raw)
   } catch (error) {
@@ -1763,6 +1783,12 @@ const tryResumePendingBooking = async () => {
   }
 
   if (payload?.slug !== slug || !Array.isArray(payload.sessionIds)) {
+    return
+  }
+  if (payload.expires && payload.expires <= Date.now()) {
+    window.localStorage.removeItem(pendingBookingKey)
+    window.localStorage.removeItem(pendingBookingIntentKey)
+    pendingBookingHandled.value = true
     return
   }
 
@@ -1778,7 +1804,11 @@ const tryResumePendingBooking = async () => {
   pendingBookingHandled.value = true
 
   if (!nextIds.length) return
+  const group = bookingGroupSchema.safeParse(payload)
+  if (!group.success) { bookingError.value = 'Vérifie les informations du groupe avant de réserver.'; return }
   selectedSessionIds.value = nextIds.map((id) => String(id))
+  bookingParticipants.value = group.data.participants
+  bookingGroupMembers.value = group.data.groupMembers
   await nextTick()
   await handleInterestClick()
 }
@@ -1831,13 +1861,14 @@ const handleInterestClick = async () => {
   bookingSuccess.value = null
   closeBookingModal()
 
-  if (!selectedSessionIds.value.length) return
+  if (!selectedSessionIds.value.length || bookingLoading.value) return
+  if (invalidGroupBooking.value) { bookingError.value = 'Vérifie le nombre de participants et les places disponibles.'; return }
 
   // 1) S'il n'est pas connecté → login
-  if (!isClimber.value) {
+  if (!isClimber.value || !user.value?.onboarded) {
     storePendingBooking()
     const redirect = encodeURIComponent(route.fullPath)
-    await router.push(`/login?redirect=${redirect}`)
+    await router.push(isClimber.value ? '/onboarding' : `/login?redirect=${redirect}`)
     return
   }
 
@@ -1853,7 +1884,7 @@ const handleInterestClick = async () => {
     }
 
     for (const session of targets) {
-      await $fetch<{
+      const result = await $fetch<{
         booking: any
         already: boolean
         message: string
@@ -1861,11 +1892,13 @@ const handleInterestClick = async () => {
         method: 'POST',
         body: {
           sessionId: Number(session.id),
+          participants: bookingParticipants.value,
+          groupMembers: bookingGroupMembers.value,
         },
       })
 
       session.userIsBooked = true
-      const nextCount = sessionParticipantsCount(session) + 1
+      const nextCount = sessionParticipantsCount(session) + (result.already ? 0 : result.booking.participants)
       session.participantsCount = nextCount
     }
 
@@ -1884,7 +1917,7 @@ const handleInterestClick = async () => {
 }
 
 watch(
-  () => [isClimber.value, stage.value, availableSessions.value.length],
+  () => [isClimber.value, user.value?.onboarded, stage.value, availableSessions.value.length],
   () => {
     tryResumePendingBooking()
   },

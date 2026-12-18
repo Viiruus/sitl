@@ -279,6 +279,7 @@ const mapSessions = (sessions: any[], placesMax?: number | null, bookedSessionId
         dateDebut: session.dateDebut,
         dateFin: session.dateFin,
         statut: session.statut,
+        prixSpecifique: session.prixSpecifique,
         placesTotales: placesMax ?? session.placesTotales,
         participantsCount,
         placesReservees: participantsCount ?? session.placesReservees,

@@ -103,6 +103,100 @@ beforeEach(async () => {
 })
 after(async () => { globalThis.fetch = originalFetch; await db?.$disconnect(); rmSync(directory, { recursive: true, force: true }) })
 
+test('réservation de groupe : prix et places correspondent au groupe, identité facultative visible seulement par son moniteur', async () => {
+  await db.aventure.update({ where: { id: 1 }, data: { placesMax: 4 } })
+  const departure = await db.aventureSession.create({ data: { aventureId: 1, dateDebut: start, dateFin: end, placesTotales: 4, prixSpecifique: 125 } })
+  const result = await booking(event({ sessionId: departure.id, participants: 3, groupMembers: [{}, { firstName: '  Léa  ', lastName: '  Martin ', level: ' Débutante, première sortie dehors ' }] }))
+  assert.equal(result.booking.participants, 3)
+  assert.equal(result.booking.montant, 375)
+  assert.equal((await db.aventureSession.findUniqueOrThrow({ where: { id: departure.id } })).placesReservees, 3)
+  const stored = await db.booking.findUniqueOrThrow({ where: { id: result.booking.id } })
+  assert.deepEqual(stored.groupMembers, [{ firstName: '', lastName: '', level: '' }, { firstName: 'Léa', lastName: 'Martin', level: 'Débutante, première sortie dehors' }])
+  const repeat = await booking(event({ sessionId: departure.id, participants: 1 }))
+  assert.equal(repeat.already, true)
+  assert.deepEqual(repeat.booking.groupMembers, stored.groupMembers)
+  const guideApi = (await import('../server/api/guides/aventures/[slug]/bookings.get')).default
+  currentUser = { id: 1, role: 'GUIDE' }
+  const listing = await guideApi(event())
+  assert.deepEqual(listing.bookings[0].groupMembers, [{ firstName: 'Léa', lastName: 'Martin', level: 'Débutante, première sortie dehors', participantNumber: 3 }])
+  currentUser = { id: 5, role: 'GUIDE' }
+  await assert.rejects(() => guideApi(event()), status(404))
+  currentUser = { id: 3, role: 'CLIMBER', onboarded: true }
+  await assert.rejects(() => guideApi(event()), status(403))
+  const detailApi = (await import('../server/api/aventures/[slug].get')).default
+  const detail = await detailApi(event())
+  assert.equal(detail.aventure.sessions[0].prixSpecifique, 125)
+  assert.equal(JSON.stringify(detail).includes('Débutante, première sortie dehors'), false)
+  assert.equal(JSON.stringify(detail).includes('groupMembers'), false)
+  assert.equal(await db.user.count(), 5, 'aucun compte créé pour les accompagnants')
+})
+
+test('les autres participants sont entièrement facultatifs, y compris si certains champs restent vides', async () => {
+  const departure = await db.aventureSession.create({ data: { aventureId: 1, dateDebut: start, dateFin: end, placesTotales: 2 } })
+  for (const members of [undefined, [{ firstName: '   ', lastName: '', level: '' }]]) {
+    const result = await booking(event({ sessionId: departure.id, participants: 2, groupMembers: members }))
+    assert.equal(result.booking.groupMembers, null)
+    assert.equal(result.booking.montant, 200)
+    await cancel(event({}, 'falaise', { id: String(result.booking.id) }))
+    assert.equal((await db.aventureSession.findUniqueOrThrow({ where: { id: departure.id } })).placesReservees, 0)
+  }
+})
+
+test('les données de groupe incohérentes sont refusées avant tout départ ou événement Google', async () => {
+  const bundleApi = (await import('../server/api/aventures/[slug]/book-bundle.post')).default
+  const departure = await db.aventureSession.create({ data: { aventureId: 1, dateDebut: start, dateFin: end, placesTotales: 2 } })
+  for (const group of [
+    { participants: 1, groupMembers: [{ firstName: 'En trop' }] },
+    { participants: 2, groupMembers: [{}, {}] },
+    { participants: 2, groupMembers: [{ firstName: 'a'.repeat(81) }] },
+    { participants: 2, groupMembers: [{ level: 'a'.repeat(301) }] },
+    { participants: 2, groupMembers: [{ lastName: 123 }] },
+    { participants: 2, groupMembers: 'invalid' },
+  ]) {
+    await assert.rejects(() => booking(event({ sessionId: departure.id, ...group })), status(422))
+    await assert.rejects(() => onDemand(event({ start, ...group })), status(422))
+    await assert.rejects(() => bundleApi(event(group)), status(422))
+  }
+  assert.equal(await db.booking.count(), 0)
+  assert.equal(requests.length, 0)
+})
+
+test('à la demande : la création et les inscriptions au départ existant conservent les informations de chaque groupe', async () => {
+  await db.aventure.update({ where: { id: 1 }, data: { placesMax: 4 } })
+  const first = await onDemand(event({ start, participants: 2, groupMembers: [{ firstName: 'Jo', level: '5c en tête' }] }))
+  currentUser.id = 3
+  const second = await onDemand(event({ start, participants: 2, groupMembers: [{ lastName: 'Durand' }] }))
+  assert.equal(first.sessionId, second.sessionId)
+  assert.equal(first.booking.montant, 200)
+  assert.equal(second.booking.montant, 200)
+  assert.equal(first.booking.groupMembers[0].firstName, 'Jo')
+  assert.equal(second.booking.groupMembers[0].lastName, 'Durand')
+  assert.equal((await db.aventureSession.findUniqueOrThrow({ where: { id: first.sessionId } })).placesReservees, 4)
+  currentUser.id = 4
+  await assert.rejects(() => booking(event({ sessionId: first.sessionId, participants: 1 })), status(409))
+})
+
+test('forfait : le groupe et ses informations sont inscrits sans choisir de première séance', async () => {
+  await db.aventure.update({ where: { id: 1 }, data: { placesMax: 4, offreType: 'FORFAIT', formatSeance: 'JOURNEE', nombreSeances: 2, forfaitDebut: day, forfaitFin: addLocalDays(day, 30), prixParPersonne: 400 } })
+  const api = (await import('../server/api/aventures/[slug]/book-bundle.post')).default
+  const result = await api(event({ participants: 3, groupMembers: [{ firstName: 'Jo' }, { level: 'Débutant' }] }))
+  assert.equal(result.booking.participants, 3)
+  assert.equal(result.booking.montant, 1200)
+  assert.equal(result.booking.groupMembers[1].level, 'Débutant')
+  assert.equal((await db.aventureSession.findUniqueOrThrow({ where: { id: result.booking.sessionId } })).inscriptionForfait, true)
+  assert.equal(requests.length, 0)
+})
+
+test('deux groupes concurrents ne peuvent pas dépasser les places disponibles', async () => {
+  await db.aventure.update({ where: { id: 1 }, data: { placesMax: 4 } })
+  const departure = await db.aventureSession.create({ data: { aventureId: 1, dateDebut: start, dateFin: end, placesTotales: 4 } })
+  const attempts = await Promise.allSettled([2, 3].map(id => booking({ ...event({ sessionId: departure.id, participants: 3, groupMembers: [{ firstName: `Groupe ${id}` }] }), authUser: { id, role: 'CLIMBER', onboarded: true } })))
+  assert.equal(attempts.filter(result => result.status === 'fulfilled').length, 1)
+  assert.equal((attempts.find(result => result.status === 'rejected') as PromiseRejectedResult).reason.statusCode, 409)
+  assert.equal((await db.aventureSession.findUniqueOrThrow({ where: { id: departure.id } })).placesReservees, 3)
+  assert.equal(await db.booking.count(), 1)
+})
+
 test('profil public : sorties sans date et tous les départs publics, sans données privées de l’agenda', async () => {
   await db.aventure.update({ where: { id: 1 }, data: { offreType: 'FORFAIT', nombreSeances: 5, periodeJours: 90 } })
   await db.aventure.create({ data: { slug: 'sans-date', titre: 'Sortie sans date', guideId: 1, discipline: 'TRAD', lieuLabel: 'Presles', jours: 2, placesMax: 4, prixParPersonne: 300, estPublie: true } })

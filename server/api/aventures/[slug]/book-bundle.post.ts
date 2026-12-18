@@ -1,17 +1,16 @@
-import { z } from 'zod'
+import { parseBookingGroup } from '../../../utils/booking-group'
 import { prisma } from '../../../utils/prisma'
 import { assertClimberOnboardingComplete } from '../../../utils/climber-onboarding'
 import { reserveDeparture, notifyOutingBooking } from '../../../utils/outing-bookings'
 import { isFixedBundle, bundleRegistrationOpen, bundleEnrollmentDates } from '~~/shared/utils/outing-bundle'
 
-const schema = z.object({ participants: z.number().int().min(1).max(20).default(1) })
 export default defineEventHandler(async event => {
   const auth = await getUserSession(event)
   if (!auth?.user?.id) throw createError({ statusCode: 401, message: 'Connecte-toi pour t’inscrire au forfait.' })
   if (auth.user.role !== 'CLIMBER') throw createError({ statusCode: 403, message: 'Réservé aux grimpeurs.' })
   const slug = event.context.params?.slug
   if (!slug) throw createError({ statusCode: 400, message: 'Forfait manquant.' })
-  const body = schema.parse(await readBody(event))
+  const body = parseBookingGroup(await readBody(event))
   const db = await prisma()
   const climber = await db.user.findUnique({ where: { id: Number(auth.user.id) } })
   await assertClimberOnboardingComplete(db, climber)
@@ -29,7 +28,7 @@ export default defineEventHandler(async event => {
         ...bundleEnrollmentDates(outing),
       } })
     }
-    return reserveDeparture(tx, enrollment.id, climber.id, body.participants)
+    return reserveDeparture(tx, enrollment.id, climber.id, body.participants, body.groupMembers)
   })
   await notifyOutingBooking(result, climber)
   return { booking: result.booking, already: result.already, message: 'Inscription enregistrée. Le moniteur organise les séances avec toi pendant la période du forfait.' }

@@ -630,6 +630,7 @@ model Booking {
 
   statut       BookingStatut @default(EN_ATTENTE)
   participants Int           @default(1)
+  groupMembers Json?
   montant      Int // montant total en €
 
   createdAt DateTime @default(now())

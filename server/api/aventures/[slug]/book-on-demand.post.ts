@@ -6,6 +6,7 @@ import { assertClimberOnboardingComplete } from '../../../utils/climber-onboardi
 import { availableOutingSlots, guideCalendarClient, bundleEnd } from '../../../utils/guide-calendar'
 import { localDate } from '~~/shared/utils/outing-availability'
 import { reserveDeparture, notifyOutingBooking } from '../../../utils/outing-bookings'
+import { parseBookingGroup } from '../../../utils/booking-group'
 import { notifyStageNotificationSubscribers } from '../../../utils/stage-notifications'
 
 const schema = z.object({ start: z.string().datetime({ offset: true }), participants: z.number().int().min(1).max(20).default(1) })
@@ -13,7 +14,8 @@ export default defineEventHandler(async event => {
   const session = await getUserSession(event)
   if (!session?.user?.id) throw createError({ statusCode: 401, statusMessage: 'Connecte-toi pour réserver une sortie.' })
   if (session.user.role !== 'CLIMBER') throw createError({ statusCode: 403, statusMessage: 'Réservé aux grimpeurs.' })
-  const body = schema.parse(await readBody(event))
+  const rawBody = await readBody(event)
+  const body = { ...schema.parse(rawBody), ...parseBookingGroup(rawBody) }
   const db = await prisma()
   const climber = await db.user.findUnique({ where: { id: Number(session.user.id) } })
   await assertClimberOnboardingComplete(db, climber)
@@ -23,7 +25,7 @@ export default defineEventHandler(async event => {
   const start = new Date(body.start)
   const existing = await db.aventureSession.findFirst({ where: { aventureId: aventure.id, dateDebut: start, creeALaDemande: true, statut: 'OUVERT' } })
   if (existing) {
-    const result = await db.$transaction(tx => reserveDeparture(tx, existing.id, climber.id, body.participants))
+    const result = await db.$transaction(tx => reserveDeparture(tx, existing.id, climber.id, body.participants, body.groupMembers))
     await notifyOutingBooking(result, climber)
     return { booking: result.booking, already: result.already, sessionId: existing.id }
   }
@@ -55,7 +57,7 @@ export default defineEventHandler(async event => {
       const outing = await tx.aventure.findUniqueOrThrow({ where: { id: aventure.id } })
       if (!outing.estPublie || !outing.onDemandEnabled || outing.jours !== aventure.jours || outing.offreType !== aventure.offreType || outing.periodeJours !== aventure.periodeJours || outing.nombreSeances !== aventure.nombreSeances || outing.formatSeance !== aventure.formatSeance || outing.forfaitDebut !== aventure.forfaitDebut || outing.forfaitFin !== aventure.forfaitFin || outing.prixParPersonne !== aventure.prixParPersonne || outing.onDemandFrom !== aventure.onDemandFrom || outing.onDemandUntil !== aventure.onDemandUntil) throw createError({ statusCode: 409, statusMessage: 'La sortie vient de changer. Recharge sa fiche avant de réserver.' })
       const opened = await tx.aventureSession.findFirst({ where: { aventureId: outing.id, dateDebut: start, creeALaDemande: true, statut: 'OUVERT' } })
-      if (opened) return reserveDeparture(tx, opened.id, climber.id, body.participants)
+      if (opened) return reserveDeparture(tx, opened.id, climber.id, body.participants, body.groupMembers)
 
       const departure = await tx.aventureSession.create({ data: {
         aventureId: outing.id, dateDebut: start,
@@ -64,7 +66,7 @@ export default defineEventHandler(async event => {
         googleEventId: eventId, googleCalendarId: connection.calendarId,
       } })
       createdSession = true
-      return reserveDeparture(tx, departure.id, climber.id, body.participants)
+      return reserveDeparture(tx, departure.id, climber.id, body.participants, body.groupMembers)
     })
   } catch (error) {
     await cleanup() // y compris un timeout ambigu après insertion chez Google

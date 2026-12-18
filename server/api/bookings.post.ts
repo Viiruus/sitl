@@ -2,6 +2,7 @@
 import { prisma } from '../utils/prisma'
 import { reserveDeparture, notifyOutingBooking } from '../utils/outing-bookings'
 import { assertClimberOnboardingComplete } from '../utils/climber-onboarding'
+import { parseBookingGroup } from '../utils/booking-group'
 
 export default defineEventHandler(async (event) => {
   const db = await prisma()
@@ -29,7 +30,7 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  const body = await readBody<{ sessionId?: number | string; participants?: number }>(event)
+  const body = await readBody<{ sessionId?: number | string; participants?: number; groupMembers?: unknown }>(event)
   const sessionId = Number(body?.sessionId)
 
   if (!Number.isInteger(sessionId) || sessionId <= 0) {
@@ -65,7 +66,8 @@ export default defineEventHandler(async (event) => {
   if (!Number.isInteger(participants) || participants < 1 || participants > 20) {
     throw createError({ statusCode: 422, statusMessage: 'Nombre de participants invalide.' })
   }
-  const result = await db.$transaction(tx => reserveDeparture(tx, sessionId, userId, participants))
+  const group = parseBookingGroup({ ...body, participants })
+  const result = await db.$transaction(tx => reserveDeparture(tx, sessionId, userId, participants, group.groupMembers))
   await notifyOutingBooking(result, climber)
   return { booking: result.booking, already: result.already, message: 'Réservation enregistrée. Le moniteur prend le relais sur WhatsApp.' }
 })

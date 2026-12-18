@@ -1,9 +1,12 @@
 import { assertNoConfirmedDepartureConflict } from './departure-conflicts'
+import { parseBookingGroup } from './booking-group'
+import { groupMemberHasDetails, type BookingGroupMember } from '~~/shared/utils/booking-group'
 import { isFixedBundle, bundleRegistrationOpen, formatBundlePeriod } from '~~/shared/utils/outing-bundle'
 import { normalizePhoneNumber } from '~~/shared/utils/phone-number'
 import { formatBookingStageDate, sendClimberSubscriptionOkViaWhatsapp, sendGuideNewSubscriptionViaWhatsapp } from './whatsapp-booking-subscription'
 
-export async function reserveDeparture(tx: any, sessionId: number, userId: number, participants = 1) {
+export async function reserveDeparture(tx: any, sessionId: number, userId: number, participants = 1, members: BookingGroupMember[] = []) {
+  const { groupMembers } = parseBookingGroup({ participants, groupMembers: members })
   // Première écriture : sérialiser les demandes concurrentes sur le départ.
   const lock = await tx.aventureSession.updateMany({ where: { id: sessionId }, data: { placesReservees: { increment: 0 } } })
   if (!lock.count) throw createError({ statusCode: 404, statusMessage: 'Départ introuvable.' })
@@ -22,6 +25,7 @@ export async function reserveDeparture(tx: any, sessionId: number, userId: numbe
   if (!departure.inscriptionForfait) await assertNoConfirmedDepartureConflict(tx, departure.aventure.guideId, departure.dateDebut, departure.premiereSeanceFin || departure.dateFin, departure.id)
   const booking = await tx.booking.create({ data: {
     sessionId, userId, participants, montant: participants * (departure.prixSpecifique ?? departure.aventure.prixParPersonne), statut: 'CONFIRMEE',
+    ...(groupMembers.some(groupMemberHasDetails) ? { groupMembers } : {}),
   } })
   await tx.aventureSession.update({ where: { id: sessionId }, data: { placesReservees: reserved + participants } })
   return { booking, already: false, departure }

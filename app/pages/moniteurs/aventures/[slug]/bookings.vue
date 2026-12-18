@@ -426,6 +426,17 @@ const deleteSession = async (group: { session: any; bookings: any[] }) => {
               <p class="text-sm text-slate-500">
                 Participants : {{ booking.participants }} — Montant : {{ booking.montant }} €
               </p>
+              <div v-if="booking.participants > 1" class="mt-3 space-y-2 rounded-lg border border-slate-200 bg-white p-3 text-sm">
+                <p class="font-semibold text-slate-800">Groupe de {{ booking.participants }} personnes</p>
+                <p class="text-xs text-slate-600">Contact du groupe : {{ booking.user.firstName }} {{ booking.user.lastName }}</p>
+                <ul v-if="booking.groupMembers?.length" class="space-y-2">
+                  <li v-for="member in booking.groupMembers" :key="member.participantNumber" class="border-t border-slate-100 pt-2">
+                    <p class="break-words font-medium">{{ [member.firstName, member.lastName].filter(Boolean).join(' ') || `Participant ${member.participantNumber}` }}</p>
+                    <p v-if="member.level" class="break-words text-slate-600">Niveau et expérience : {{ member.level }}</p>
+                  </li>
+                </ul>
+                <p v-else class="text-xs text-slate-500">Les informations des autres participants n’ont pas été renseignées.</p>
+              </div>
               <p class="text-xs text-slate-500">Réservation créée le {{ formatDate(booking.createdAt) }}</p>
               <p v-if="bookingActionErrors[booking.id]" role="alert" class="mt-2 text-sm text-red-700">{{ bookingActionErrors[booking.id] }}</p>
               <BookingSalonOffer :offer="booking.salonOffer" />

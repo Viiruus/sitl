@@ -1,5 +1,6 @@
 import { prisma } from '../../../../utils/prisma'
 import { getSalonBookingOffer } from '~~/shared/utils/salon-escalade-offer'
+import { listedBookingGroupMembers } from '~~/shared/utils/booking-group'
 
 export default defineEventHandler(async (event) => {
   const session = await getUserSession(event)
@@ -62,6 +63,7 @@ export default defineEventHandler(async (event) => {
       id: b.id,
       statut: b.statut,
       participants: b.participants,
+      groupMembers: listedBookingGroupMembers(b.groupMembers, b.participants),
       montant: b.montant,
       createdAt: b.createdAt,
       salonOffer: getSalonBookingOffer(b.createdAt),

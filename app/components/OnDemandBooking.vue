@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { bookingGroupSchema, type BookingGroupMember } from '~~/shared/utils/booking-group'
 import { localDate, type OutingSlot } from '~~/shared/utils/outing-availability'
 import { outingCalendarMonths, outingCalendarMonthRange, outingCalendarDateLabel } from '~~/shared/utils/outing-calendar'
 
@@ -23,6 +24,7 @@ const monthSlots = ref<OutingSlot[]>([])
 const selectedDay = ref('')
 const selected = ref('')
 const participants = ref(1)
+const groupMembers = ref<BookingGroupMember[]>([])
 const loading = ref(true)
 const initialized = ref(false)
 const reserving = ref(false)
@@ -114,18 +116,18 @@ const chooseDay = (day: string) => {
 const retry = () => month.value ? loadMonth(month.value, true) : initialize()
 
 const reserve = async () => {
-  if (!selected.value || loading.value || reserving.value) return
+  if (!selected.value || loading.value || reserving.value || !bookingGroupSchema.safeParse({ participants: participants.value, groupMembers: groupMembers.value }).success || participants.value > props.outing.placesMax) return
   error.value = ''; success.value = ''
   if (loggedIn.value && user.value?.role !== 'CLIMBER') { error.value = 'Connecte-toi avec un compte grimpeur pour réserver.'; return }
   if (!loggedIn.value || !user.value?.onboarded) {
-    localStorage.setItem('bdk_pending_ondemand', JSON.stringify({ slug: props.outing.slug, start: selected.value, participants: participants.value, expires: Date.now() + 30 * 60000 }))
+    localStorage.setItem('bdk_pending_ondemand', JSON.stringify({ slug: props.outing.slug, start: selected.value, participants: participants.value, groupMembers: groupMembers.value, expires: Date.now() + 30 * 60000 }))
     if (!loggedIn.value) openModal()
     else router.push('/onboarding')
     return
   }
   reserving.value = true
   try {
-    await $fetch(`/api/aventures/${props.outing.slug}/book-on-demand`, { method: 'POST', body: { start: selected.value, participants: participants.value } })
+    await $fetch(`/api/aventures/${props.outing.slug}/book-on-demand`, { method: 'POST', body: { start: selected.value, participants: participants.value, groupMembers: groupMembers.value } })
     success.value = 'Ta réservation est enregistrée. Le départ est ouvert ; le moniteur prend le relais sur WhatsApp pour l’organisation et le règlement.'
     clearSelection()
     cache.clear()
@@ -149,9 +151,12 @@ const resume = async () => {
     if (pending.slug !== props.outing.slug) return
     localStorage.removeItem('bdk_pending_ondemand')
     if (pending.expires < Date.now() || typeof pending.start !== 'string' || !Number.isFinite(+new Date(pending.start))) return
+    const group = bookingGroupSchema.safeParse(pending)
+    if (!group.success) return
     const day = localDate(new Date(pending.start), timeZone.value)
     if (months.value.includes(day.slice(0, 7)) && month.value !== day.slice(0, 7)) await loadMonth(day.slice(0, 7))
-    selectedDay.value = day; selected.value = pending.start; participants.value = pending.participants
+    selectedDay.value = day; selected.value = pending.start; participants.value = group.data.participants
+    groupMembers.value = group.data.groupMembers
     await reserve()
   } catch { localStorage.removeItem('bdk_pending_ondemand') }
 }
@@ -175,7 +180,7 @@ onBeforeUnmount(() => { requestId++; controller?.abort() })
       <label v-for="slot in daySlots" :key="slot.start" class="flex cursor-pointer items-start gap-3 rounded-xl border bg-white p-3 text-sm text-gray-900" :class="selected === slot.start ? 'border-brand-500 ring-1 ring-brand-500' : 'border-gray-200'"><input v-model="selected" type="radio" :value="slot.start" name="outing-slot" :disabled="reserving" class="mt-1" /><span>{{ label(slot.start) }}<span class="mt-1 block text-xs text-gray-500">Fin : {{ label(slot.end) }}</span></span></label>
     </div>
     <template v-if="selected && !loading">
-      <label class="block text-xs font-semibold text-gray-700">Nombre de participants<input v-model.number="participants" type="number" min="1" :max="outing.placesMax" :disabled="reserving" class="mt-1 block w-full rounded-xl border border-gray-300 bg-white p-2.5 text-sm" /></label>
+      <BookingGroupFields v-model="participants" v-model:group-members="groupMembers" :max="outing.placesMax" :disabled="reserving" />
       <p class="text-sm font-semibold text-gray-900">{{ (outing.prixParPersonne * participants).toLocaleString('fr-FR') }} €{{ outing.offreType === 'FORFAIT' ? ' pour le forfait complet' : '' }} · règlement auprès du moniteur</p>
       <button type="button" :disabled="reserving || !Number.isInteger(participants) || participants < 1 || participants > outing.placesMax" class="w-full rounded-full bg-brand-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50" @click="reserve">{{ reserving ? 'Réservation…' : 'Réserver ce créneau' }}</button>
     </template>
