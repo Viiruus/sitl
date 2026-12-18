@@ -43,8 +43,6 @@ const form = reactive({
   bio: '',
   stageTermsAndConditions: '',
   instagramUrl: '',
-  googleBusinessUrl: '',
-  googlePlaceId: '',
   professionalCardNumber: '',
   profileImageUrl: '',
   profileImageVariants: [] as { url: string; width: number; size?: number }[],
@@ -72,8 +70,6 @@ watch(
           professionalCardNumber: value.professionalCardNumber || null,
         })
     form.instagramUrl = value.instagramUrl || ''
-    form.googleBusinessUrl = value.googleBusinessUrl || ''
-    form.googlePlaceId = value.googlePlaceId || ''
     form.professionalCardNumber = value.professionalCardNumber || ''
     form.profileImageUrl = value.profileImageUrl || ''
     form.profileImageVariants = normalizeVariants(value.profileImageVariants || [])
@@ -416,45 +412,6 @@ const logout = async () => {
               class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-slate-900 focus:border-amber-200 focus:outline-none"
             />
           </div>
-          <div class="space-y-2">
-            <label class="text-sm text-slate-600">Fiche Google (URL)</label>
-            <input
-              v-model="form.googleBusinessUrl"
-              type="url"
-              placeholder="https://g.page/..."
-              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-slate-900 focus:border-amber-200 focus:outline-none"
-            />
-            <p class="text-xs text-slate-500">
-              Lien public utilisé lorsqu’aucune fiche établissement n’est associée via la connexion Google ci-dessus.
-            </p>
-          </div>
-        </div>
-
-        <div class="space-y-2">
-          <label class="text-sm text-slate-600">Google Place ID</label>
-          <input
-            v-model="form.googlePlaceId"
-            type="text"
-            placeholder="ChIJN1t_tDeuEmsRUsoyG83frY4"
-            class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-slate-900 focus:border-amber-200 focus:outline-none"
-          />
-          <p class="text-xs text-slate-500">
-            Facultatif si tu connectes ta fiche ci-dessus : son identifiant est alors récupéré automatiquement. Sans connexion, cet identifiant permet d’afficher une sélection d’avis via Google Places.
-          </p>
-          <p class="text-xs text-slate-500">
-            Tu peux le trouver avec le
-            <a
-              href="https://developers.google.com/maps/documentation/places/web-service/place-id"
-              target="_blank"
-              rel="noopener"
-              class="font-semibold text-amber-700 hover:text-amber-700"
-            >
-              Place ID Finder de Google
-            </a>.
-          </p>
-        </div>
-
-        <div class="grid gap-4 md:grid-cols-2">
           <div class="space-y-2">
             <label class="text-sm text-slate-600">Numéro de carte professionnelle</label>
             <input

@@ -22,7 +22,16 @@
                   />
                 </div>
                 <div class="flex min-w-0 flex-col items-start" data-guide-identity>
-                  <p class="text-sm font-medium text-secondaryBrand-300">{{ moniteurRoleLabelCapitalized }} d’escalade</p>
+                  <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <p class="text-sm font-medium text-secondaryBrand-300">{{ moniteurRoleLabelCapitalized }} d’escalade</p>
+                    <NuxtLink
+                      v-if="moniteurProfessionalCardUrl"
+                      :to="moniteurProfessionalCardUrl"
+                      target="_blank"
+                      rel="noopener"
+                      class="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-xs font-medium text-brand-100 transition hover:border-secondaryBrand-300/50 hover:text-secondaryBrand-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondaryBrand-300"
+                    ><span aria-hidden="true">📜</span> Diplômes et carte professionnelle</NuxtLink>
+                  </div>
                   <h1 id="guide-name" class="mt-1 break-words text-2xl font-semibold leading-tight tracking-tight text-white sm:text-4xl">
                     {{ moniteurName || moniteurLocalLabel }}
                   </h1>
@@ -38,19 +47,18 @@
                     data-guide-locator
                   />
                 </div>
-                <div v-if="serviceAreas.length || baseDepartmentLinks.length || moniteurProfessionalCardUrl" class="text-sm leading-6 sm:col-span-2" data-guide-service-areas>
+                <div v-if="serviceAreas.length || baseDepartmentLinks.length" class="text-sm leading-6 sm:col-span-2" data-guide-service-areas>
                   <div v-if="serviceAreas.length">
                     <p class="font-semibold text-white">Où grimper ensemble ?</p>
                     <p class="mt-1 text-brand-100/80">{{ serviceAreas.join(' · ') }}</p>
                   </div>
-                  <div v-if="baseDepartmentLinks.length || moniteurProfessionalCardUrl" class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                  <div v-if="baseDepartmentLinks.length" class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
                     <NuxtLink
                       v-for="department in baseDepartmentLinks"
                       :key="department.code"
                       :to="department.path"
                       class="rounded font-medium text-secondaryBrand-300 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondaryBrand-300"
                     >{{ department.label }}</NuxtLink>
-                    <NuxtLink v-if="moniteurProfessionalCardUrl" :to="moniteurProfessionalCardUrl" target="_blank" rel="noopener" class="rounded font-medium text-secondaryBrand-300 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondaryBrand-300">Consulter la carte professionnelle</NuxtLink>
                   </div>
                 </div>
               </div>
@@ -432,9 +440,9 @@ const heroBackground = computed(
 )
 const moniteurContactFirstName = computed(() => moniteur.value?.firstName?.trim() || moniteurRoleWithArticle.value)
 const moniteurProfessionalCardUrl = computed(() => {
-  const card = moniteur.value?.professionalCardNumber || moniteur.value?.guideProfile?.professionalCardNumber
+  const card = (moniteur.value?.professionalCardNumber || moniteur.value?.guideProfile?.professionalCardNumber)?.trim()
   if (card) {
-    return `https://recherche-educateur.sports.gouv.fr/CartePro/${card}`
+    return `https://recherche-educateur.sports.gouv.fr/CartePro/${encodeURIComponent(card)}`
   }
 
   return null
