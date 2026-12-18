@@ -164,14 +164,13 @@
           <div v-if="error" class="mt-6 rounded-2xl border border-red-500/40 bg-red-500/10 p-6 text-base text-red-100">Impossible de charger les données du moniteur pour le moment.</div>
         </section>
 
-        <section id="articles" class="scroll-mt-28 border-t border-white/15 pb-16 pt-9 sm:pb-24 sm:pt-12" aria-labelledby="guide-articles-title">
+        <section v-if="articles.length" id="articles" class="scroll-mt-28 border-t border-white/15 pb-16 pt-9 sm:pb-24 sm:pt-12" aria-labelledby="guide-articles-title">
           <p class="text-sm font-medium text-secondaryBrand-300">Carnet vertical</p>
           <h2 id="guide-articles-title" class="mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">Les récits de {{ moniteurContactFirstName }}</h2>
           <p class="mt-3 text-base leading-7 text-brand-100/80">Conseils, histoires de cordées et aventures vécues sur le terrain.</p>
-          <ul v-if="articles.length" role="list" class="mt-7 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+          <ul role="list" class="mt-7 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
             <li v-for="article in articles" :key="article.id"><ArticleCard :article="article" image-sizes="(min-width: 1440px) 440px, (min-width: 1280px) 31vw, (min-width: 768px) 46vw, 100vw" /></li>
           </ul>
-          <p v-else class="mt-6 rounded-2xl border border-dashed border-white/20 p-6 text-base leading-7 text-brand-100/80">{{ moniteurName || moniteurRoleReference }} n’a pas encore publié de récit.</p>
         </section>
       </main>
 
